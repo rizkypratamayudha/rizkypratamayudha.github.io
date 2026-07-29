@@ -281,11 +281,43 @@ import LoadingScreen from '../components/LoadingScreen.astro';
     async function syncGitHubIssues() {
       logOutput('[GitHub Sync] Menghubungkan ke repositori GitHub rizkypratamayudha/rizkypratama...');
       try {
-        const res = await fetch('https://api.github.com/repos/rizkypratamayudha/rizkypratama/issues?state=closed&per_page=100', { cache: 'no-store' });
-        if (!res.ok) throw new Error(`HTTP Error ${res.status}`);
-        
-        const issues = await res.json();
-        logOutput(`[GitHub Sync] Berhasil terhubung. Menemukan ${issues.length} data terpublikasi (closed issues). Memproses...`);
+        const CACHE_KEY = 'portfolio_github_issues_cache';
+        const CACHE_TIME_KEY = 'portfolio_github_issues_time';
+        const TTL = 15 * 60 * 1000; // 15 menit
+
+        let issues: any[] = [];
+        const cachedData = localStorage.getItem(CACHE_KEY);
+        const cachedTime = localStorage.getItem(CACHE_TIME_KEY);
+        const isExpired = !cachedTime || (Date.now() - parseInt(cachedTime, 10)) > TTL;
+
+        if (cachedData && !isExpired) {
+          issues = JSON.parse(cachedData);
+          logOutput(`[GitHub Sync] Menggunakan data cache lokal (berlaku 15 mnt). Menemukan ${issues.length} data terpublikasi.`);
+        } else {
+          try {
+            const res = await fetch('https://api.github.com/repos/rizkypratamayudha/rizkypratama/issues?state=closed&per_page=100');
+            if (res.ok) {
+              issues = await res.json();
+              localStorage.setItem(CACHE_KEY, JSON.stringify(issues));
+              localStorage.setItem(CACHE_TIME_KEY, Date.now().toString());
+              logOutput(`[GitHub Sync] Berhasil terhubung ke GitHub API. Menemukan ${issues.length} data terpublikasi. Memperbarui cache.`);
+            } else {
+              if (res.status === 403 && cachedData) {
+                logOutput('[GitHub Sync] Rate limit GitHub tercapai (HTTP 403). Menggunakan data cache lokal sebelumnya.');
+                issues = JSON.parse(cachedData);
+              } else {
+                throw new Error(`HTTP Error ${res.status}`);
+              }
+            }
+          } catch (fetchErr) {
+            if (cachedData) {
+              logOutput(`[GitHub Sync] Gagal koneksi (${(fetchErr as any).message}). Menggunakan data cache lokal sebelumnya.`);
+              issues = JSON.parse(cachedData);
+            } else {
+              throw fetchErr;
+            }
+          }
+        }
         
         const projects: any[] = [];
         const experiences: any[] = [];
