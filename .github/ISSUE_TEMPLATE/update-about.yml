@@ -44,6 +44,12 @@ body:
       description: "Alamat email yang tampil di halaman Contact."
       placeholder: "Contoh: nama@email.com"
   - type: input
+    id: whatsapp
+    attributes:
+      label: WhatsApp
+      description: "Nomor WhatsApp aktif dengan kode negara tanpa tanda + (contoh: 6281234567890)."
+      placeholder: "Contoh: 6281234567890"
+  - type: input
     id: github
     attributes:
       label: GitHub URL

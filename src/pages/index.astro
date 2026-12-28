@@ -8,133 +8,126 @@ import StatusBar from '../components/StatusBar.astro';
 import BottomPanel from '../components/BottomPanel.astro';
 import SearchOverlay from '../components/SearchOverlay.astro';
 import LoadingScreen from '../components/LoadingScreen.astro';
+import ProjectModal from '../components/ProjectModal.astro';
+import { loadBuildSnapshot } from '../lib/cms-snapshot';
+
+const snapshot = loadBuildSnapshot();
+const about = snapshot.about;
+const pageTitle = about?.name
+  ? `${about.name} | ${about.title || 'Portfolio'}`
+  : 'Rizky Pratama Yudha | Portfolio';
+const pageDesc =
+  about?.description ||
+  'Interactive VS Code-themed developer portfolio powered by Astro, Tailwind CSS, Three.js, and GitHub Issues CMS.';
+
+const personJsonLd = snapshot.hasSnapshot && about
+  ? {
+      '@context': 'https://schema.org',
+      '@type': 'Person',
+      name: about.name,
+      jobTitle: about.title || 'Software Engineer',
+      description: about.description || undefined,
+      url: 'https://rizkypratamayudha.github.io',
+      email: about.email ? `mailto:${about.email}` : undefined,
+      sameAs: about.github && about.github !== '#' ? [about.github] : undefined,
+      address: about.location ? { '@type': 'PostalAddress', addressLocality: about.location } : undefined,
+      alumniOf: about.education ? { '@type': 'CollegeOrUniversity', name: about.education } : undefined,
+    }
+  : null;
 ---
 
-<VSCodeLayout title="Rizky Pratama Yudha | Portfolio">
-  <!-- Loading Screen -->
+<VSCodeLayout title={pageTitle} description={pageDesc} jsonLd={personJsonLd}>
   <LoadingScreen />
-
-  <!-- Search Overlay -->
   <SearchOverlay />
+  <ProjectModal />
+  <div id="toast-container" class="vscode-toast-container" aria-live="polite" aria-relevant="additions"></div>
 
-  <!-- Project Detail Modal -->
-  <div id="project-detail-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md hidden transition-all duration-300 opacity-0 pointer-events-none">
-    <div class="relative w-full max-w-3xl rounded-2xl border border-slate-700/60 bg-[#0d1117] text-slate-100 shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-scale-up">
-      <!-- Modal Header -->
-      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-slate-900/60">
-        <div class="flex items-center gap-3">
-          <span class="p-2 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
-          </span>
-          <div>
-            <h3 id="modal-project-title" class="font-bold text-lg font-display text-slate-100 leading-tight">Project Title</h3>
-            <div id="modal-project-status" class="inline-flex mt-0.5"></div>
-          </div>
-        </div>
-        <button id="btn-close-project-modal" class="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors" title="Close (ESC)">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-        </button>
-      </div>
-
-      <!-- Modal Body (Scrollable) -->
-      <div class="overflow-y-auto p-6 space-y-6 flex-1 custom-scrollbar">
-        <!-- Image Carousel / Gallery -->
-        <div class="relative rounded-xl overflow-hidden bg-slate-950 border border-slate-800/80 aspect-video flex items-center justify-center group shadow-inner">
-          <img id="modal-carousel-img" src="" alt="Project screenshot" class="w-full h-full object-contain transition-all duration-300" />
-          
-          <!-- Prev / Next buttons -->
-          <button id="modal-carousel-prev" class="absolute left-3 p-2 rounded-full bg-black/60 text-white hover:bg-black/90 hover:scale-110 transition-all hidden z-10 border border-white/10">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"></polyline></svg>
+  <div
+    id="vscode-window"
+    class="fixed inset-0 flex flex-col isolate"
+    style="background: var(--vscode-window);"
+    data-view-mode="split"
+  >
+    <!-- Workspace Title Bar -->
+    <header
+      class="flex items-center px-3 flex-shrink-0 relative justify-between sm:justify-start"
+      style="height: 30px; background: var(--vscode-sidebar); border-bottom: 1px solid var(--vscode-border);"
+    >
+      <!-- View Mode Switcher -->
+      <div class="flex items-center gap-1.5 z-10" role="group" aria-label="View mode">
+        <span class="text-[10px] font-mono hidden sm:inline" style="color: var(--vscode-text-muted);">View:</span>
+        <div
+          class="flex items-center rounded-md p-0.5 gap-0.5"
+          style="background: var(--vscode-hover); border: 1px solid var(--vscode-border);"
+        >
+          <button
+            type="button"
+            id="mode-btn-code"
+            class="px-2 h-[20px] text-[10px] font-mono rounded transition-colors flex items-center gap-1"
+            style="color: var(--vscode-text-muted);"
+            title="Developer Mode (Code Only)"
+            aria-pressed="false"
+          >
+            <span aria-hidden="true">💻</span><span>Code</span>
           </button>
-          <button id="modal-carousel-next" class="absolute right-3 p-2 rounded-full bg-black/60 text-white hover:bg-black/90 hover:scale-110 transition-all hidden z-10 border border-white/10">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          <button
+            type="button"
+            id="mode-btn-split"
+            class="px-2 h-[20px] text-[10px] font-mono rounded transition-colors flex items-center gap-1"
+            style="color: var(--vscode-text-muted);"
+            title="Split Mode (Code & Preview)"
+            aria-pressed="true"
+          >
+            <span aria-hidden="true">↔</span><span>Split</span>
           </button>
-          
-          <!-- Image Counter Badge -->
-          <div id="modal-carousel-counter" class="absolute bottom-3 right-3 px-3 py-1 rounded-full bg-black/75 text-slate-200 text-xs font-mono font-medium backdrop-blur-md hidden border border-white/10">
-            1 / 1
-          </div>
-        </div>
-
-        <!-- Thumbnails Container -->
-        <div id="modal-carousel-thumbnails" class="flex gap-2.5 overflow-x-auto pb-1 hidden custom-scrollbar"></div>
-
-        <!-- Description -->
-        <div class="space-y-2">
-          <h4 class="text-xs font-mono uppercase tracking-wider text-slate-400 flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
-            About Project
-          </h4>
-          <p id="modal-project-desc" class="text-sm text-slate-300/90 leading-relaxed whitespace-pre-line bg-slate-900/40 p-4 rounded-xl border border-slate-800/60"></p>
-        </div>
-
-        <!-- Technologies -->
-        <div class="space-y-2">
-          <h4 class="text-xs font-mono uppercase tracking-wider text-slate-400 flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-teal-400"></span>
-            Technologies Used
-          </h4>
-          <div id="modal-project-tech" class="flex flex-wrap gap-2"></div>
-        </div>
-      </div>
-
-      <!-- Modal Footer -->
-      <div class="px-6 py-4 border-t border-slate-800 bg-slate-900/60 flex items-center justify-end gap-3">
-        <a id="modal-project-github" href="#" target="_blank" rel="noopener" class="btn-ghost text-xs flex items-center gap-2">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>
-          Source Code
-        </a>
-        <a id="modal-project-demo" href="#" target="_blank" rel="noopener" class="btn-primary text-xs flex items-center gap-2">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"></path></svg>
-          Live Demo
-        </a>
-      </div>
-    </div>
-  </div>
-
-  <div id="vscode-window" class="fixed inset-0 flex flex-col isolate" style="background: var(--vscode-window);" data-view-mode="split">
-    <!-- Workspace Bar -->
-    <div class="flex items-center px-3 flex-shrink-0 relative justify-between sm:justify-start" style="height: 28px; background: var(--vscode-sidebar); border-bottom: 1px solid var(--vscode-border);">
-      <!-- Mode Switcher -->
-      <div class="flex items-center gap-1 z-10">
-        <span class="text-[10px] font-mono mr-1 hidden sm:inline" style="color: var(--vscode-text-muted);">View:</span>
-        <div class="flex items-center bg-black/20 rounded p-0.5" style="border: 1px solid var(--vscode-border);">
-          <button id="mode-btn-code" class="px-2 h-[18px] text-[10px] font-mono rounded transition-colors flex items-center gap-1" style="color: var(--vscode-text-muted);" title="Developer Mode (Code Only)">
-            <span>💻 Code</span>
-          </button>
-          <button id="mode-btn-split" class="px-2 h-[18px] text-[10px] font-mono rounded transition-colors flex items-center gap-1" style="color: var(--vscode-text-muted);" title="Split Mode (Code & Preview)">
-            <span>↔️ Split</span>
-          </button>
-          <button id="mode-btn-preview" class="px-2 h-[18px] text-[10px] font-mono rounded transition-colors flex items-center gap-1" style="color: var(--vscode-text-muted);" title="Recruiter Mode (Visual Only)">
-            <span>🎨 Preview</span>
+          <button
+            type="button"
+            id="mode-btn-preview"
+            class="px-2 h-[20px] text-[10px] font-mono rounded transition-colors flex items-center gap-1"
+            style="color: var(--vscode-text-muted);"
+            title="Recruiter Mode (Visual Preview Only)"
+            aria-pressed="false"
+          >
+            <span aria-hidden="true">🎨</span><span>Preview</span>
           </button>
         </div>
       </div>
 
+      <!-- Center Workspace Badge -->
       <div class="absolute inset-0 flex items-center justify-center pointer-events-none hidden md:flex">
-        <div class="flex items-center gap-1.5 px-2 h-[18px] text-[11px] font-mono" style="color: var(--vscode-text); background: var(--vscode-hover); border: 1px solid var(--vscode-border); border-radius: 2px;">
-          <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" style="color: #F5A100; flex-shrink: 0;">
+        <div
+          class="flex items-center gap-1.5 px-2.5 h-[20px] text-[11px] font-mono rounded"
+          style="color: var(--vscode-text); background: var(--vscode-hover); border: 1px solid var(--vscode-border);"
+        >
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" style="color: #F5A100; flex-shrink: 0;" aria-hidden="true">
             <path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"></path>
           </svg>
-          <span>Portfolio</span>
+          <span>rizkypratamayudha.github.io</span>
         </div>
       </div>
 
-      <a href="https://github.com/rizkypratamayudha" target="_blank" rel="noopener" class="flex items-center gap-1 text-[11px] font-mono hover:opacity-80 transition-colors ml-auto z-10" style="color: var(--vscode-text-muted);">
-        <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor">
+      <!-- GitHub Link -->
+      <a
+        href="https://github.com/rizkypratamayudha/rizkypratamayudha.github.io"
+        target="_blank"
+        rel="noopener"
+        class="flex items-center gap-1.5 text-[11px] font-mono hover:opacity-80 transition-opacity ml-auto z-10"
+        style="color: var(--vscode-text-muted);"
+      >
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"></path>
         </svg>
         <span class="hidden sm:inline">rizkypratamayudha</span>
       </a>
-    </div>
+    </header>
 
-    <div class="flex flex-1 overflow-hidden min-h-0">
+    <div class="flex flex-1 overflow-hidden min-h-0 relative">
       <ActivityBar />
       <Sidebar activeSection="index" />
-      
+
       <div class="relative z-0 flex flex-col flex-1 overflow-hidden min-w-0">
         <TabBar activeTab="index" />
-        <EditorArea activeSection="index" />
+        <EditorArea snapshot={snapshot} />
         <BottomPanel />
       </div>
     </div>
@@ -144,954 +137,6 @@ import LoadingScreen from '../components/LoadingScreen.astro';
 </VSCodeLayout>
 
 <script>
-  document.addEventListener('DOMContentLoaded', () => {
-    // View Mode Logic
-    const vscodeWindow = document.getElementById('vscode-window');
-    const modeBtnCode = document.getElementById('mode-btn-code');
-    const modeBtnSplit = document.getElementById('mode-btn-split');
-    const modeBtnPreview = document.getElementById('mode-btn-preview');
-
-    function updateViewMode(mode: 'code' | 'split' | 'preview') {
-      if (!vscodeWindow) return;
-      
-      localStorage.setItem('portfolio-view-mode', mode);
-      vscodeWindow.setAttribute('data-view-mode', mode);
-
-      [modeBtnCode, modeBtnSplit, modeBtnPreview].forEach(btn => {
-        if (btn) {
-          btn.style.background = 'transparent';
-          btn.style.color = 'var(--vscode-text-muted)';
-        }
-      });
-
-      let activeBtn = modeBtnCode;
-      if (mode === 'split') activeBtn = modeBtnSplit;
-      else if (mode === 'preview') activeBtn = modeBtnPreview;
-
-      if (activeBtn) {
-        activeBtn.style.background = 'var(--vscode-accent)';
-        activeBtn.style.color = '#ffffff';
-      }
-    }
-
-    const savedMode = (localStorage.getItem('portfolio-view-mode') || 'split') as 'code' | 'split' | 'preview';
-    updateViewMode(savedMode);
-
-    modeBtnCode?.addEventListener('click', () => updateViewMode('code'));
-    modeBtnSplit?.addEventListener('click', () => updateViewMode('split'));
-    modeBtnPreview?.addEventListener('click', () => updateViewMode('preview'));
-
-    (window as any).updateViewMode = updateViewMode;
-
-    // --- GitHub Issues CMS Integration ---
-    function logOutput(msg: string) {
-      const panel = document.getElementById('panel-output');
-      if (panel) {
-        const cursor = panel.querySelector('.animate-pulse');
-        if (cursor) cursor.remove();
-        
-        const p = document.createElement('p');
-        p.style.color = 'var(--vscode-text-muted)';
-        p.textContent = msg;
-        panel.appendChild(p);
-        
-        const newCursor = document.createElement('p');
-        newCursor.className = 'animate-pulse select-none';
-        newCursor.style.color = 'var(--vscode-accent)';
-        newCursor.textContent = '▌';
-        panel.appendChild(newCursor);
-        
-        panel.scrollTop = panel.scrollHeight;
-      }
-    }
-
-    function parseMarkdownBody(body: string) {
-      if (!body) return {} as Record<string, string>;
-      const data: Record<string, string> = {};
-      const sections = body.split('###');
-      sections.forEach(sec => {
-        const lines = sec.trim().split('\n');
-        if (lines.length > 0) {
-          const rawHeader = lines[0].trim().toLowerCase();
-          const singleUnderscoreHeader = rawHeader.replace(/[^a-z0-9_]/g, '_').replace(/_+/g, '_');
-          const multiUnderscoreHeader = rawHeader.replace(/[^a-z0-9_]/g, '_');
-          const content = lines.slice(1).join('\n').trim();
-          if (rawHeader) {
-            data[rawHeader] = content;
-            data[singleUnderscoreHeader] = content;
-            data[multiUnderscoreHeader] = content;
-          }
-        }
-      });
-      return data;
-    }
-
-    function extractUrl(text: string) {
-      if (!text) return '';
-      // Markdown image: ![alt](url) or [alt](url)
-      let match = text.match(/\((https?:\/\/[^\s)]+)\)/);
-      if (match) return match[1];
-      // HTML img src: src="url"
-      match = text.match(/src="([^"]+)"/);
-      if (match) return match[1];
-      // Raw HTTP/HTTPS URL
-      match = text.match(/https?:\/\/[^\s"'<>)]+/);
-      if (match) return match[0];
-      return text.trim();
-    }
-
-    function extractAllUrls(text: string): string[] {
-      if (!text) return [];
-      const urls: string[] = [];
-      
-      // 1. Match markdown images: ![alt](url)
-      const mdImgRegex = /!\[.*?\]\((https?:\/\/[^\s)]+)\)/g;
-      let m;
-      while ((m = mdImgRegex.exec(text)) !== null) {
-        if (m[1] && !urls.includes(m[1])) urls.push(m[1]);
-      }
-
-      // 2. Match standard markdown links: [text](url)
-      const linkRegex = /\[.*?\]\((https?:\/\/[^\s)]+)\)/g;
-      while ((m = linkRegex.exec(text)) !== null) {
-        if (m[1] && !urls.includes(m[1])) urls.push(m[1]);
-      }
-
-      // 3. Match HTML img src: src="url"
-      const srcRegex = /src="([^"]+)"/g;
-      while ((m = srcRegex.exec(text)) !== null) {
-        if (m[1] && !urls.includes(m[1])) urls.push(m[1]);
-      }
-
-      // 4. Raw HTTP/HTTPS URLs fallback
-      if (urls.length === 0) {
-        const rawRegex = /https?:\/\/[^\s"'<>)]+/g;
-        while ((m = rawRegex.exec(text)) !== null) {
-          if (m[0] && !urls.includes(m[0])) urls.push(m[0]);
-        }
-      }
-
-      return urls;
-    }
-
-    let allFetchedProjects: any[] = [];
-    let currentModalImages: string[] = [];
-    let currentImageIndex = 0;
-
-    async function syncGitHubIssues() {
-      logOutput('[GitHub Sync] Menghubungkan ke repositori GitHub rizkypratamayudha/rizkypratama...');
-      try {
-        const CACHE_KEY = 'portfolio_github_issues_cache';
-        const CACHE_TIME_KEY = 'portfolio_github_issues_time';
-        const TTL = 15 * 60 * 1000; // 15 menit
-
-        let issues: any[] = [];
-        const cachedData = localStorage.getItem(CACHE_KEY);
-        const cachedTime = localStorage.getItem(CACHE_TIME_KEY);
-        const isExpired = !cachedTime || (Date.now() - parseInt(cachedTime, 10)) > TTL;
-
-        if (cachedData && !isExpired) {
-          issues = JSON.parse(cachedData);
-          logOutput(`[GitHub Sync] Menggunakan data cache lokal (berlaku 15 mnt). Menemukan ${issues.length} data terpublikasi.`);
-        } else {
-          try {
-            const res = await fetch('https://api.github.com/repos/rizkypratamayudha/rizkypratama/issues?state=closed&per_page=100');
-            if (res.ok) {
-              issues = await res.json();
-              localStorage.setItem(CACHE_KEY, JSON.stringify(issues));
-              localStorage.setItem(CACHE_TIME_KEY, Date.now().toString());
-              logOutput(`[GitHub Sync] Berhasil terhubung ke GitHub API. Menemukan ${issues.length} data terpublikasi. Memperbarui cache.`);
-            } else {
-              if (res.status === 403 && cachedData) {
-                logOutput('[GitHub Sync] Rate limit GitHub tercapai (HTTP 403). Menggunakan data cache lokal sebelumnya.');
-                issues = JSON.parse(cachedData);
-              } else {
-                throw new Error(`HTTP Error ${res.status}`);
-              }
-            }
-          } catch (fetchErr) {
-            if (cachedData) {
-              logOutput(`[GitHub Sync] Gagal koneksi (${(fetchErr as any).message}). Menggunakan data cache lokal sebelumnya.`);
-              issues = JSON.parse(cachedData);
-            } else {
-              throw fetchErr;
-            }
-          }
-        }
-        
-        const projects: any[] = [];
-        const experiences: any[] = [];
-        const skills: Record<string, any[]> = {
-          backend: [],
-          frontend: [],
-          mobile: [],
-          tools: []
-        };
-        let about: any = null;
-
-        issues.forEach((issue: any) => {
-          if (issue.pull_request) return;
-          const labels = issue.labels.map((l: any) => l.name.toLowerCase());
-          const titleLower = (issue.title || '').toLowerCase();
-          
-          const isProject = labels.includes('project') || titleLower.includes('[project]') || titleLower.startsWith('project:');
-          const isSkill = labels.includes('skill') || titleLower.includes('[skill]') || titleLower.startsWith('skill:');
-          const isAbout = labels.includes('about') || titleLower.includes('[about]') || titleLower.startsWith('about:');
-          const isExperience = labels.includes('experience') || titleLower.includes('[experience]') || titleLower.startsWith('experience:');
-          
-          if (isProject) {
-            const metadata = parseMarkdownBody(issue.body || '');
-            const rawImages = metadata.images || metadata.image || metadata.screenshots || metadata.images___screenshots || metadata['images / screenshots'] || issue.body || '';
-            const extractedImages = extractAllUrls(rawImages);
-            projects.push({
-              id: issue.number,
-              title: issue.title.replace(/\[project\]/i, '').trim(),
-              description: metadata.description || '',
-              tech: metadata.technologies ? metadata.technologies.split(',').map((t: string) => t.trim()).filter(Boolean) : [],
-              images: extractedImages.length > 0 ? extractedImages : ['#'],
-              image: extractedImages.length > 0 ? extractedImages[0] : '#',
-              github: extractUrl(metadata.github_link || '') || '#',
-              demo: extractUrl(metadata.live_demo || '') || '#',
-              status: metadata.status || 'completed'
-            });
-          } else if (isSkill) {
-            const metadata = parseMarkdownBody(issue.body || '');
-            const category = (metadata.category || 'backend').toLowerCase().replace(/[`\r\n]/g, '').trim();
-            const iconRaw = metadata.icon || metadata.image || metadata.icon_image || metadata.icon___image || metadata['icon / image'] || '';
-            if (!skills[category]) {
-              skills[category] = [];
-            }
-            skills[category].push({
-              name: issue.title.replace(/\[skill\]/i, '').trim(),
-              color: (metadata.color || '#007acc').trim(),
-              icon: extractUrl(iconRaw)
-            });
-          } else if (isExperience) {
-            const metadata = parseMarkdownBody(issue.body || '');
-            const tech = metadata['technologies used (opsional)'] || metadata.technologies_used_opsional || metadata.technologies_used || metadata.technologies || metadata.tech || '';
-            const desc = metadata['description / responsibilities'] || metadata.description_responsibilities || metadata.description___responsibilities || metadata.description || '';
-            const role = metadata['role / title'] || metadata.role_title || metadata.role___title || metadata.role || issue.title.replace(/\[experience\]/i, '').trim();
-            const company = metadata['company name'] || metadata.company_name || metadata.company || '';
-            const locRaw = metadata['location (opsional)'] || metadata.location_opsional || metadata.location || '';
-            const loc = (locRaw === '_No response_' || locRaw === '_no response_') ? '' : locRaw;
-            experiences.push({
-              role: role,
-              company: company,
-              period: metadata.period || '',
-              location: loc,
-              description: desc,
-              technologies: tech ? tech.split(',').map((t: string) => t.trim()).filter(t => t && t.toLowerCase() !== '_no response_') : []
-            });
-          } else if (isAbout) {
-            const metadata = parseMarkdownBody(issue.body || '');
-            let timeline = [];
-            if (metadata.education_timeline) {
-              try {
-                timeline = JSON.parse(metadata.education_timeline);
-              } catch(e) {}
-            }
-            let workExpFromAbout = [];
-            if (metadata.work_experience) {
-              try {
-                workExpFromAbout = JSON.parse(metadata.work_experience);
-              } catch(e) {}
-            }
-            about = {
-              name: issue.title.replace(/^\[about\]\s*/i, '').trim(),
-              title: metadata.title || '',
-              description: metadata.description || '',
-              bio: metadata.biography || '',
-              location: metadata.location || '',
-              education: metadata.education || '',
-              email: metadata.email || '',
-              whatsapp: metadata.whatsapp || '6282234052425',
-              github: metadata.github || '',
-              avatar: extractUrl(metadata.avatar || ''),
-              cv: extractUrl(metadata.cv || ''),
-              education_timeline: timeline.length > 0 ? timeline : null,
-              work_experience: workExpFromAbout.length > 0 ? workExpFromAbout : null
-            };
-          }
-        });
-
-        let updatedCount = 0;
-        
-        if (about) {
-          updatedCount++;
-          const indexNameG = document.getElementById('preview-index-name-gradient');
-          if (indexNameG) indexNameG.textContent = about.name;
-          const indexTitle = document.getElementById('preview-index-title');
-          if (indexTitle) indexTitle.textContent = about.title;
-          const indexDesc = document.getElementById('preview-index-desc');
-          if (indexDesc) indexDesc.textContent = about.description;
-          const indexLoc = document.getElementById('preview-index-location');
-          if (indexLoc) indexLoc.textContent = about.location;
-          const indexEdu = document.getElementById('preview-index-education');
-          if (indexEdu) indexEdu.textContent = about.education;
-          const indexCv = document.getElementById('preview-index-cv');
-          if (indexCv && about.cv) indexCv.setAttribute('href', about.cv);
-
-          const codeIdxName = document.getElementById('code-index-name');
-          if (codeIdxName) codeIdxName.textContent = about.name;
-          const codeIdxTitle = document.getElementById('code-index-title');
-          if (codeIdxTitle) codeIdxTitle.textContent = about.title;
-          const codeIdxDesc = document.getElementById('code-index-desc');
-          if (codeIdxDesc) codeIdxDesc.textContent = about.description;
-          const codeIdxGit = document.getElementById('code-index-github');
-          if (codeIdxGit && about.github) codeIdxGit.textContent = about.github;
-          const codeIdxEmail = document.getElementById('code-index-email');
-          if (codeIdxEmail) codeIdxEmail.textContent = about.email;
-
-          const aboutName = document.getElementById('preview-about-name');
-          if (aboutName) aboutName.textContent = about.name;
-          const aboutTitle = document.getElementById('preview-about-title');
-          if (aboutTitle) aboutTitle.textContent = about.title;
-          const aboutEmail = document.getElementById('preview-about-email');
-          if (aboutEmail) {
-            aboutEmail.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg> ${about.email}`;
-          }
-          const aboutLocDet = document.getElementById('preview-about-location-detail');
-          if (aboutLocDet) {
-            aboutLocDet.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg> ${about.location}`;
-          }
-
-          const codeAboutBio = document.getElementById('code-about-bio');
-          if (codeAboutBio) codeAboutBio.textContent = about.bio;
-
-          const avatarImg = document.getElementById('preview-about-avatar') as HTMLImageElement;
-          const avatarFallback = document.getElementById('preview-about-avatar-fallback');
-          if (avatarFallback) {
-            avatarFallback.textContent = about.name.split(' ').map((w: string) => w[0]).join('').slice(0, 3);
-          }
-          if (avatarImg && about.avatar) {
-            avatarImg.src = about.avatar;
-            avatarImg.style.display = 'block';
-            avatarImg.classList.add('opacity-0');
-          }
-
-          const bioContainer = document.getElementById('preview-about-bio-container');
-          if (bioContainer && about.bio) {
-            bioContainer.innerHTML = about.bio.split('\n\n').map((p: string) => `<p>${p}</p>`).join('');
-          }
-
-          const combinedExperiences = [...experiences, ...(about?.work_experience || [])];
-          if (combinedExperiences.length > 0) {
-            const expContainer = document.getElementById('preview-about-experience');
-            if (expContainer) {
-              expContainer.innerHTML = combinedExperiences.map((item: any, i: number) => `
-                <div class="relative animate-fade-in-up stagger-${i + 1}">
-                  <div class="absolute -left-[31px] top-3 w-3 h-3 rounded-full bg-gradient-to-br from-teal-400 to-indigo-500 border-[3px] border-[#080b14] shadow-lg shadow-teal-500/30"></div>
-                  <div class="preview-card ${i % 2 === 0 ? 'card-teal' : 'card-blue'} rounded-xl p-4 space-y-2">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                      <span class="pill-badge pill-badge-teal text-[10px] px-2 py-0.5">${item.period || ''}</span>
-                      ${item.location ? `<span class="text-[10px] font-mono text-slate-500">${item.location}</span>` : ''}
-                    </div>
-                    <h5 class="font-bold text-slate-200 mt-1 text-sm font-display">${item.role || ''}</h5>
-                    <p class="text-xs text-teal-400 font-mono font-semibold">${item.company || ''}</p>
-                    <p class="text-xs text-slate-400/80 leading-relaxed whitespace-pre-line">${item.description || ''}</p>
-                    ${item.technologies && item.technologies.length > 0 ? `
-                      <div class="flex flex-wrap gap-1.5 pt-1">
-                        ${item.technologies.map((t: string) => `
-                          <span class="skill-tag tag-teal text-[10px]">${t}</span>
-                        `).join('')}
-                      </div>
-                    ` : ''}
-                  </div>
-                </div>
-              `).join('');
-            }
-          }
-
-          if (about.education_timeline) {
-            const timelineContainer = document.getElementById('preview-about-timeline');
-            if (timelineContainer) {
-              timelineContainer.innerHTML = about.education_timeline.map((item: any, i: number) => `
-                <div class="relative animate-fade-in-up stagger-${i + 1}">
-                  <div class="absolute -left-[31px] top-3 w-3 h-3 rounded-full bg-gradient-to-br from-indigo-500 to-blue-500 border-[3px] border-[#080b14] shadow-lg shadow-indigo-500/30"></div>
-                  <div class="preview-card ${i % 2 === 0 ? 'card-blue' : 'card-purple'} rounded-xl p-4 space-y-2">
-                    <span class="pill-badge pill-badge-purple text-[10px] px-2 py-0.5">${item.period}</span>
-                    <h5 class="font-bold text-slate-200 mt-1 text-sm font-display">${item.institution}</h5>
-                    <p class="text-xs text-indigo-400 font-mono">${item.major}</p>
-                    <p class="text-xs text-slate-400/80 leading-relaxed">${item.description}</p>
-                  </div>
-                </div>
-              `).join('');
-            }
-          }
-
-          // Update Contact section links
-          const contactWa = document.getElementById('preview-contact-whatsapp') as HTMLAnchorElement;
-          if (contactWa && (about.whatsapp || '6282234052425')) {
-            const cleanPhone = (about.whatsapp || '6282234052425').replace(/[^0-9]/g, '');
-            contactWa.setAttribute('href', `https://wa.me/${cleanPhone}`);
-          }
-          const contactEmail = document.getElementById('preview-contact-email') as HTMLAnchorElement;
-          if (contactEmail && about.email) contactEmail.setAttribute('href', `mailto:${about.email}`);
-          const contactGithub = document.getElementById('preview-contact-github') as HTMLAnchorElement;
-          if (contactGithub && about.github) contactGithub.setAttribute('href', about.github);
-
-          // Update Contact code panel
-          const codeContactName = document.getElementById('code-contact-name');
-          if (codeContactName) codeContactName.textContent = about.name;
-          const codeContactTitle = document.getElementById('code-contact-title');
-          if (codeContactTitle) codeContactTitle.textContent = about.title;
-          const codeContactEmail = document.getElementById('code-contact-email');
-          if (codeContactEmail) codeContactEmail.textContent = about.email;
-          const codeContactWa = document.getElementById('code-contact-whatsapp');
-          if (codeContactWa) codeContactWa.textContent = about.whatsapp || '6282234052425';
-          const codeContactGithub = document.getElementById('code-contact-github');
-          if (codeContactGithub) codeContactGithub.textContent = about.github;
-          const codeContactLoc = document.getElementById('code-contact-location');
-          if (codeContactLoc) codeContactLoc.textContent = about.location;
-
-          const idxSkeleton = document.getElementById('preview-index-skeleton');
-          const idxContent = document.getElementById('preview-index-content');
-          if (idxSkeleton) idxSkeleton.remove();
-          if (idxContent) {
-            idxContent.classList.remove('hidden');
-            idxContent.querySelectorAll<HTMLElement>('.animate-fade-in-up').forEach(el => {
-              el.style.animation = 'none';
-              void el.offsetHeight;
-              el.style.animation = '';
-            });
-          }
-
-          const abtSkeleton = document.getElementById('preview-about-skeleton');
-          const abtContent = document.getElementById('preview-about-content');
-          if (abtSkeleton) abtSkeleton.remove();
-          if (abtContent) {
-            abtContent.classList.remove('hidden');
-            abtContent.querySelectorAll<HTMLElement>('.animate-fade-in-up').forEach(el => {
-              el.style.animation = 'none';
-              void el.offsetHeight;
-              el.style.animation = '';
-            });
-          }
-        }
-
-        const totalSkills = Object.values(skills).flat().length;
-        if (totalSkills > 0) {
-          updatedCount++;
-          const skillsGrid = document.getElementById('preview-skills-grid');
-          if (skillsGrid) {
-            const cardColors = ['card-blue', 'card-teal', 'card-purple', 'card-pink'];
-            const tagColors = ['tag-blue', 'tag-teal', 'tag-purple', 'tag-pink', 'tag-orange'];
-            skillsGrid.innerHTML = Object.entries(skills).map(([category, list], catIdx) => {
-              if (list.length === 0) return '';
-              const cardColor = cardColors[catIdx % cardColors.length];
-              return `
-                <div class="preview-card ${cardColor} rounded-xl p-5 space-y-4">
-                  <h3 class="font-semibold text-sm uppercase tracking-wider text-slate-400 flex items-center gap-2 font-display">
-                    <span class="w-2 h-2 rounded-full" style="background: ${list[0]?.color || '#6366f1'};"></span>
-                    ${category}
-                  </h3>
-                  <div class="flex flex-wrap gap-2 pt-1">
-                    ${list.map((skill, sIdx) => `
-                      <span class="skill-tag ${tagColors[sIdx % tagColors.length]} inline-flex items-center gap-1.5">
-                        ${skill.icon 
-                          ? `<img src="${skill.icon}" alt="${skill.name}" class="w-4 h-4 object-contain flex-shrink-0" onerror="this.style.display='none'" />` 
-                          : `<span class="w-2 h-2 rounded-full flex-shrink-0" style="background: ${skill.color};"></span>`
-                        }
-                        <span>${skill.name}</span>
-                      </span>
-                    `).join('')}
-                  </div>
-                </div>
-              `;
-            }).join('');
-          }
-
-          const codeSkillsJson = document.getElementById('code-skills-json');
-          if (codeSkillsJson) {
-            codeSkillsJson.innerHTML = `
-<span class="comment">/**</span>
-<span class="comment"> * Skills & Technologies (Synced from GitHub Issues)</span>
-<span class="comment"> */</span>
-<span class="bracket">&#123;</span>
-${Object.entries(skills).map(([category, list], index) => {
-  return `  <span class="key">"${category}"</span>: <span class="bracket">[</span>
-${list.map((skill, skillIndex) => `    <span class="bracket">&#123;</span> <span class="key">"name"</span>: <span class="string">"${skill.name}"</span>, <span class="key">"color"</span>: <span class="string">"${skill.color}"</span>${skill.icon ? `, <span class="key">"icon"</span>: <span class="string">"${skill.icon}"</span>` : ''} <span class="bracket">&#125;</span>${skillIndex < list.length - 1 ? ',' : ''}`).join('\n')}
-  <span class="bracket">]</span>${index < Object.keys(skills).length - 1 ? ',' : ''}`;
-}).join('\n')}
-<span class="bracket">&#125;</span>
-            `;
-          }
-
-          const sidebarSkills = document.getElementById('skills-children');
-          if (sidebarSkills) {
-            sidebarSkills.innerHTML = Object.entries(skills).map(([category, list]) => {
-              if (list.length === 0) return '';
-              return `
-                <div>
-                  <div class="folder-item" style="padding-left: 32px;">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" class="flex-shrink-0">
-                      <path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"></path>
-                    </svg>
-                    <span class="text-[12px] font-mono truncate">${category}/</span>
-                  </div>
-                  ${list.map(skill => `
-                    <button class="file-item" style="padding-left: 44px;" data-skill="${skill.name}">
-                      <span class="w-2 h-2 rounded-full flex-shrink-0" style="background: ${skill.color};"></span>
-                      <span class="truncate flex-1">${skill.name.toLowerCase()}.js</span>
-                    </button>
-                  `).join('')}
-                </div>
-              `;
-            }).join('');
-          }
-        }
-
-        if (projects.length > 0) {
-          updatedCount++;
-          allFetchedProjects = projects;
-          const projectsGrid = document.getElementById('preview-projects-grid');
-          if (projectsGrid) {
-            projectsGrid.innerHTML = projects.map(project => `
-              <div class="preview-card gradient-border rounded-xl p-5 flex flex-col justify-between space-y-4 cursor-pointer group hover:border-indigo-500/50 transition-all duration-200" data-project-id="${project.id}">
-                <div class="h-36 rounded-lg overflow-hidden relative bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700/30 flex items-center justify-center">
-                  <span class="text-3xl font-bold font-mono tracking-wider text-slate-700/40 select-none uppercase">
-                    ${project.title.split(' ').map((w: string) => w[0]).join('').slice(0, 3)}
-                  </span>
-                  <img 
-                    src="${project.image}" 
-                    alt="${project.title}" 
-                    class="absolute inset-0 w-full h-full object-cover opacity-0 transition-all duration-300 rounded-lg group-hover:scale-105" 
-                    onload="this.classList.remove('opacity-0')" 
-                    onerror="this.style.display='none'" 
-                  />
-                  ${project.images && project.images.length > 1 ? `
-                    <span class="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full bg-black/75 text-white text-[10px] font-mono flex items-center gap-1 backdrop-blur-md border border-white/10 shadow-lg">
-                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
-                      ${project.images.length} Photos
-                    </span>
-                  ` : ''}
-                </div>
-
-                <div class="space-y-2">
-                  <div class="flex justify-between items-start">
-                    <h3 class="font-bold text-base text-slate-200 leading-snug font-display group-hover:text-indigo-400 transition-colors">${project.title}</h3>
-                    <span class="text-[10px] font-mono px-2 py-0.5 rounded-full border flex-shrink-0 ${
-                      project.status === 'completed' 
-                        ? 'bg-teal-500/10 text-teal-400 border-teal-500/25' 
-                        : 'bg-amber-500/10 text-amber-400 border-amber-500/25'
-                    }">
-                      ${project.status === 'completed' ? '✓ Done' : '⚙ WIP'}
-                    </span>
-                  </div>
-                  <p class="text-xs text-slate-400/80 leading-relaxed line-clamp-2">${project.description}</p>
-                </div>
-
-                <div class="space-y-3 pt-2">
-                  <div class="flex flex-wrap gap-1.5">
-                    ${project.tech.map((tech: string) => `
-                      <span class="skill-tag tag-blue text-[10px]">
-                        ${tech}
-                      </span>
-                    `).join('')}
-                  </div>
-
-                  <div class="flex items-center justify-between pt-2 border-t border-white/5">
-                    <div class="flex items-center gap-3">
-                      ${project.github !== '#' ? `
-                        <a href="${project.github}" target="_blank" rel="noopener" class="text-xs font-semibold text-slate-400 hover:text-white flex items-center gap-1.5 transition-colors project-external-link">
-                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>
-                          Source
-                        </a>
-                      ` : ''}
-                      ${project.demo !== '#' ? `
-                        <a href="${project.demo}" target="_blank" rel="noopener" class="text-xs font-semibold text-indigo-400 hover:text-indigo-300 flex items-center gap-1.5 transition-colors project-external-link">
-                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"></path></svg>
-                          Live Demo
-                        </a>
-                      ` : ''}
-                    </div>
-                    <span class="text-[10px] font-mono text-indigo-400 group-hover:translate-x-1 transition-transform flex items-center gap-1">
-                      Details &rarr;
-                    </span>
-                  </div>
-                </div>
-              </div>
-            `).join('');
-
-            projectsGrid.querySelectorAll('[data-project-id]').forEach(card => {
-              card.addEventListener('click', (e) => {
-                const target = e.target as HTMLElement;
-                if (target.closest('.project-external-link')) return;
-                const projId = (card as HTMLElement).dataset.projectId;
-                if (projId) openProjectModal(projId);
-              });
-            });
-          }
-
-          const codeProjectsJson = document.getElementById('code-projects-json');
-          if (codeProjectsJson) {
-            codeProjectsJson.innerHTML = `
-<span class="comment">/**</span>
-<span class="comment"> * Projects Portfolio (Synced from GitHub Issues)</span>
-<span class="comment"> */</span>
-<span class="bracket">[</span>
-${projects.map((project, index) => `  <span class="bracket">&#123;</span>
-    <span class="key">"id"</span>: <span style="color: #b5cea8;">${project.id}</span>,
-    <span class="key">"title"</span>: <span class="string">"${project.title}"</span>,
-    <span class="key">"tech"</span>: <span class="bracket">[</span>${project.tech.map((t: string) => `<span class="string">"${t}"</span>`).join(', ')}<span class="bracket">]</span>,
-    <span class="key">"status"</span>: <span style="color: #4ec9b0;">"${project.status}"</span>
-  <span class="bracket">&#125;</span>${index < projects.length - 1 ? ',' : ''}`).join('\n')}
-<span class="bracket">]</span>
-            `;
-          }
-
-          const sidebarProjects = document.getElementById('projects-children');
-          if (sidebarProjects) {
-            sidebarProjects.innerHTML = projects.map(project => `
-              <button class="file-item" style="padding-left: 32px;" data-project="${project.id}">
-                <span class="w-2 h-2 rounded-full flex-shrink-0 bg-green-400"></span>
-                <span class="truncate flex-1">project${project.id}.json</span>
-              </button>
-            `).join('');
-
-            sidebarProjects.querySelectorAll('[data-project]').forEach(btn => {
-              btn.addEventListener('click', () => {
-                const projId = (btn as HTMLElement).dataset.project;
-                if (projId) openProjectModal(projId);
-              });
-            });
-          }
-        }
-
-        if (updatedCount > 0) {
-          logOutput(`[GitHub Sync] Sinkronisasi selesai! Berhasil menyinkronkan data portofolio.`);
-        } else {
-          logOutput(`[GitHub Sync] Selesai. Tidak ditemukan issue berlabel 'about', 'skill', atau 'project'.`);
-        }
-      } catch (err) {
-        logOutput(`[GitHub Sync] Gagal sinkronisasi: ${(err as any).message}. Fallback ke lokal.`);
-      }
-    }
-
-    setTimeout(syncGitHubIssues, 1500);
-
-    // Navigation & Continuous Scroll Logic
-    const sidebarButtons = document.querySelectorAll('.file-item[data-section]');
-    const tabButtons = document.querySelectorAll('.tab-item[data-tab]');
-    const codeBlocks = document.querySelectorAll('.code-block');
-    const sections = document.querySelectorAll('section[data-section-name]');
-    const previewPanel = document.getElementById('main-preview-panel');
-    const breadcrumb = document.getElementById('breadcrumb-file');
-
-    const fileMap: Record<string, string> = {
-      index: 'index.html',
-      about: 'about.md',
-      skills: 'skills.json',
-      projects: 'projects.json',
-      contact: 'contact.json',
-    };
-
-    let isProgrammaticScroll = false;
-    let currentActiveSection = '';
-
-    function setActiveSectionUI(sectionId: string) {
-      if (currentActiveSection === sectionId) return;
-      currentActiveSection = sectionId;
-
-      // Update sidebar
-      sidebarButtons.forEach((btn) => {
-        const btnSection = (btn as HTMLElement).dataset.section;
-        if (btnSection === sectionId) {
-          btn.classList.add('active');
-        } else {
-          btn.classList.remove('active');
-        }
-      });
-
-      // Update tabs
-      tabButtons.forEach((tab) => {
-        const tabSection = (tab as HTMLElement).dataset.tab;
-        if (tabSection === sectionId) {
-          tab.classList.add('active');
-          (tab as HTMLElement).style.borderTopColor = '#007acc';
-        } else {
-          tab.classList.remove('active');
-          (tab as HTMLElement).style.borderTopColor = 'transparent';
-        }
-      });
-
-      // Update code blocks in Code Panel
-      codeBlocks.forEach((block) => {
-        if (block.id === `code-block-${sectionId}`) {
-          block.classList.remove('hidden');
-        } else {
-          block.classList.add('hidden');
-        }
-      });
-
-      // Update breadcrumb
-      if (breadcrumb) {
-        breadcrumb.textContent = fileMap[sectionId] || 'index.html';
-      }
-    }
-
-    function navigateToSection(sectionId: string) {
-      setActiveSectionUI(sectionId);
-
-      const targetSection = document.getElementById(`section-${sectionId}`);
-      if (targetSection && previewPanel) {
-        isProgrammaticScroll = true;
-        targetSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        setTimeout(() => {
-          isProgrammaticScroll = false;
-        }, 800);
-      }
-    }
-
-    // Initialize first section UI
-    setActiveSectionUI('index');
-
-    // IntersectionObserver for Continuous Scroll
-    if (previewPanel && sections.length > 0) {
-      const observerOptions = {
-        root: previewPanel,
-        rootMargin: '-20% 0px -55% 0px',
-        threshold: 0
-      };
-
-      const observer = new IntersectionObserver((entries) => {
-        if (isProgrammaticScroll) return;
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            const sectionName = (entry.target as HTMLElement).dataset.sectionName;
-            if (sectionName) {
-              setActiveSectionUI(sectionName);
-            }
-          }
-        });
-      }, observerOptions);
-
-      sections.forEach((section) => observer.observe(section));
-    }
-
-    // Sidebar click handlers
-    sidebarButtons.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const sectionId = (btn as HTMLElement).dataset.section;
-        if (sectionId) {
-          navigateToSection(sectionId);
-        }
-      });
-    });
-
-    // Tab click handlers
-    tabButtons.forEach((tab) => {
-      tab.addEventListener('click', () => {
-        const sectionId = (tab as HTMLElement).dataset.tab;
-        if (sectionId) {
-          navigateToSection(sectionId);
-        }
-      });
-    });
-
-    // Activity bar buttons
-    const explorerBtn = document.getElementById('btn-explorer');
-    const sidebar = document.querySelector('.sidebar');
-
-    explorerBtn?.addEventListener('click', () => {
-      if (sidebar) {
-        const sidebarElement = sidebar as HTMLElement;
-        if (sidebarElement.classList.contains('w-0')) {
-          sidebarElement.classList.remove('w-0');
-          sidebarElement.classList.add('lg:w-64');
-        } else {
-          sidebarElement.classList.add('w-0');
-          sidebarElement.classList.remove('lg:w-64');
-        }
-      }
-    });
-
-    // ── Project Detail Modal Functions ─────────────────────────────────────────
-    function openProjectModal(projectId: number | string) {
-      const proj = allFetchedProjects.find(p => String(p.id) === String(projectId));
-      if (!proj) return;
-
-      const modal = document.getElementById('project-detail-modal');
-      const title = document.getElementById('modal-project-title');
-      const status = document.getElementById('modal-project-status');
-      const desc = document.getElementById('modal-project-desc');
-      const tech = document.getElementById('modal-project-tech');
-      const github = document.getElementById('modal-project-github') as HTMLAnchorElement;
-      const demo = document.getElementById('modal-project-demo') as HTMLAnchorElement;
-
-      if (title) title.textContent = proj.title;
-      if (status) {
-        status.innerHTML = `
-          <span class="text-[11px] font-mono px-2.5 py-0.5 rounded-full border ${
-            proj.status === 'completed' 
-              ? 'bg-teal-500/10 text-teal-400 border-teal-500/25' 
-              : 'bg-amber-500/10 text-amber-400 border-amber-500/25'
-          }">
-            ${proj.status === 'completed' ? '✓ Completed' : '⚙ In Progress'}
-          </span>
-        `;
-      }
-      if (desc) desc.textContent = proj.description || 'Tidak ada deskripsi rinci.';
-      if (tech) {
-        tech.innerHTML = proj.tech.map((t: string) => `
-          <span class="skill-tag tag-blue text-xs font-mono">${t}</span>
-        `).join('');
-      }
-
-      if (github) {
-        if (proj.github && proj.github !== '#') {
-          github.setAttribute('href', proj.github);
-          github.style.display = 'inline-flex';
-        } else {
-          github.style.display = 'none';
-        }
-      }
-
-      if (demo) {
-        if (proj.demo && proj.demo !== '#') {
-          demo.setAttribute('href', proj.demo);
-          demo.style.display = 'inline-flex';
-        } else {
-          demo.style.display = 'none';
-        }
-      }
-
-      // Setup Carousel
-      currentModalImages = proj.images && proj.images.length > 0 ? proj.images : [proj.image || '#'];
-      currentImageIndex = 0;
-      updateCarouselView();
-
-      if (modal) {
-        modal.classList.remove('hidden');
-        void modal.offsetHeight;
-        modal.classList.remove('opacity-0', 'pointer-events-none');
-        modal.classList.add('opacity-100', 'pointer-events-auto');
-      }
-    }
-
-    function closeProjectModal() {
-      const modal = document.getElementById('project-detail-modal');
-      if (modal) {
-        modal.classList.remove('opacity-100', 'pointer-events-auto');
-        modal.classList.add('opacity-0', 'pointer-events-none');
-        setTimeout(() => {
-          modal.classList.add('hidden');
-        }, 300);
-      }
-    }
-
-    function updateCarouselView() {
-      const imgEl = document.getElementById('modal-carousel-img') as HTMLImageElement;
-      const prevBtn = document.getElementById('modal-carousel-prev');
-      const nextBtn = document.getElementById('modal-carousel-next');
-      const counter = document.getElementById('modal-carousel-counter');
-      const thumbsContainer = document.getElementById('modal-carousel-thumbnails');
-
-      const total = currentModalImages.length;
-      const validUrl = currentModalImages[currentImageIndex] !== '#' ? currentModalImages[currentImageIndex] : '';
-
-      if (imgEl) {
-        if (validUrl) {
-          imgEl.src = validUrl;
-          imgEl.style.display = 'block';
-        } else {
-          imgEl.style.display = 'none';
-        }
-      }
-
-      if (total > 1) {
-        if (prevBtn) prevBtn.classList.remove('hidden');
-        if (nextBtn) nextBtn.classList.remove('hidden');
-        if (counter) {
-          counter.classList.remove('hidden');
-          counter.textContent = `${currentImageIndex + 1} / ${total}`;
-        }
-        if (thumbsContainer) {
-          thumbsContainer.classList.remove('hidden');
-          thumbsContainer.innerHTML = currentModalImages.map((imgUrl, i) => `
-            <button class="w-16 h-12 rounded-lg overflow-hidden border-2 flex-shrink-0 transition-all ${
-              i === currentImageIndex ? 'border-indigo-500 scale-105 shadow-md shadow-indigo-500/30' : 'border-slate-800 opacity-60 hover:opacity-100'
-            }" data-thumb-index="${i}">
-              <img src="${imgUrl}" alt="Thumbnail ${i+1}" class="w-full h-full object-cover" />
-            </button>
-          `).join('');
-
-          thumbsContainer.querySelectorAll('[data-thumb-index]').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-              const idx = parseInt((e.currentTarget as HTMLElement).dataset.thumbIndex || '0', 10);
-              currentImageIndex = idx;
-              updateCarouselView();
-            });
-          });
-        }
-      } else {
-        if (prevBtn) prevBtn.classList.add('hidden');
-        if (nextBtn) nextBtn.classList.add('hidden');
-        if (counter) counter.classList.add('hidden');
-        if (thumbsContainer) thumbsContainer.classList.add('hidden');
-      }
-    }
-
-    // Modal Control Event Listeners
-    const btnCloseModal = document.getElementById('btn-close-project-modal');
-    const modalEl = document.getElementById('project-detail-modal');
-    const prevBtn = document.getElementById('modal-carousel-prev');
-    const nextBtn = document.getElementById('modal-carousel-next');
-
-    btnCloseModal?.addEventListener('click', closeProjectModal);
-
-    modalEl?.addEventListener('click', (e) => {
-      if (e.target === modalEl) {
-        closeProjectModal();
-      }
-    });
-
-    prevBtn?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (currentModalImages.length > 0) {
-        currentImageIndex = (currentImageIndex - 1 + currentModalImages.length) % currentModalImages.length;
-        updateCarouselView();
-      }
-    });
-
-    nextBtn?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (currentModalImages.length > 0) {
-        currentImageIndex = (currentImageIndex + 1) % currentModalImages.length;
-        updateCarouselView();
-      }
-    });
-
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        closeProjectModal();
-      }
-    });
-
-    // Mobile: close sidebar when clicking on a section
-    if (window.innerWidth < 1024) {
-      sidebarButtons.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          if (sidebar) {
-            const sidebarElement = sidebar as HTMLElement;
-            sidebarElement.classList.add('w-0');
-            sidebarElement.classList.remove('lg:w-64');
-          }
-        });
-      });
-    }
-  });
+  import { initPortfolioApp } from '../scripts/portfolio-app';
+  document.addEventListener('DOMContentLoaded', initPortfolioApp);
 </script>
-
-<style is:global>
-  @keyframes fadeIn {
-    from {
-      opacity: 0;
-      transform: translateY(4px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-</style>

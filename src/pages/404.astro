@@ -1,0 +1,57 @@
+---
+import VSCodeLayout from '../layouts/VSCodeLayout.astro';
+---
+
+<VSCodeLayout
+  title="404 — ENOENT: File not found | Rizky Pratama Yudha"
+  description="The requested file could not be found in this VS Code portfolio workspace."
+>
+  <main
+    class="fixed inset-0 flex flex-col items-center justify-center p-6 font-mono"
+    style="background: var(--vscode-window); color: var(--vscode-text);"
+  >
+    <div
+      class="w-full max-w-lg rounded-2xl overflow-hidden shadow-2xl"
+      style="background: var(--vscode-sidebar); border: 1px solid var(--vscode-border);"
+    >
+      <div
+        class="flex items-center gap-2 px-4 py-2.5"
+        style="background: var(--vscode-activitybar); border-bottom: 1px solid var(--vscode-border);"
+      >
+        <span class="w-3 h-3 rounded-full bg-[#ff5f56]" aria-hidden="true"></span>
+        <span class="w-3 h-3 rounded-full bg-[#ffbd2e]" aria-hidden="true"></span>
+        <span class="w-3 h-3 rounded-full bg-[#27c93f]" aria-hidden="true"></span>
+        <span class="ml-2 text-xs" style="color: var(--vscode-text-muted);">error.log</span>
+      </div>
+
+      <div class="p-6 space-y-5">
+        <div class="space-y-1.5">
+          <p class="text-xs uppercase tracking-widest" style="color: #f87171;">Error 404</p>
+          <h1 class="text-2xl font-bold font-display">ENOENT: file not found</h1>
+          <p class="text-xs leading-relaxed" style="color: var(--vscode-text-muted);">
+            The editor could not resolve the requested path in <code class="px-1.5 py-0.5 rounded bg-white/5">rizkypratamayudha.github.io/</code>.
+          </p>
+        </div>
+
+        <pre
+          class="text-[11px] leading-relaxed p-3.5 rounded-xl overflow-x-auto"
+          style="background: var(--vscode-editor); border: 1px solid var(--vscode-border);"
+        ><code><span class="text-[#f87171]">$</span> open <span id="missing-path">/unknown</span>
+<span class="text-[#f87171]">ERR!</span> ENOENT: no such file or directory
+<span style="color: var(--syntax-comment);">// Try returning to the workspace root.</span></code></pre>
+
+        <div class="flex flex-wrap gap-3">
+          <a href="/" class="btn-primary text-xs">← Back to index.html</a>
+          <a href="/#projects" class="btn-ghost text-xs">Browse Projects</a>
+        </div>
+      </div>
+    </div>
+  </main>
+</VSCodeLayout>
+
+<script is:inline>
+  try {
+    var el = document.getElementById('missing-path');
+    if (el) el.textContent = window.location.pathname || '/unknown';
+  } catch (e) {}
+</script>

@@ -1,5 +1,5 @@
 ---
-// Tab Bar Component
+// Tab Bar Component (Closeable & reopenable tabs)
 
 interface Props {
   activeTab?: string;
@@ -8,40 +8,76 @@ interface Props {
 const { activeTab = 'index' } = Astro.props;
 
 const tabs = [
-  { id: 'index', name: 'index.html', icon: 'orange' },
-  { id: 'about', name: 'about.md', icon: 'blue' },
-  { id: 'skills', name: 'skills.json', icon: 'yellow' },
-  { id: 'projects', name: 'projects.json', icon: 'yellow' },
-  { id: 'contact', name: 'contact.json', icon: 'yellow' },
+  { id: 'index', name: 'index.html', dotClass: 'bg-orange-400' },
+  { id: 'about', name: 'about.md', dotClass: 'bg-blue-400' },
+  { id: 'skills', name: 'skills.json', dotClass: 'bg-yellow-400' },
+  { id: 'projects', name: 'projects.json', dotClass: 'bg-yellow-400' },
+  { id: 'contact', name: 'contact.json', dotClass: 'bg-yellow-400' },
 ];
 ---
 
-<div class="flex justify-between items-center flex-shrink-0 overflow-hidden" style="height: 35px; background: var(--vscode-tabbar);">
-  <div class="flex items-end overflow-x-auto h-full" role="tablist" aria-label="Open files">
+<div class="flex justify-between items-center flex-shrink-0 overflow-hidden" style="height: 36px; background: var(--vscode-tabbar); border-bottom: 1px solid var(--vscode-border);">
+  <div id="tab-list" class="flex items-end overflow-x-auto h-full min-w-0 flex-1" role="tablist" aria-label="Open files">
     {tabs.map((tab) => (
-      <button
-        role="tab"
-        aria-selected={activeTab === tab.id}
-        class={`tab-item ${activeTab === tab.id ? 'active' : ''}`}
+      <div
+        class={activeTab === tab.id ? 'tab-wrapper tab-item active group' : 'tab-wrapper tab-item group'}
         data-tab={tab.id}
+        role="tab"
+        tabindex={activeTab === tab.id ? '0' : '-1'}
+        aria-selected={activeTab === tab.id ? 'true' : 'false'}
       >
-        <span class={`w-1.5 h-1.5 rounded-full flex-shrink-0 bg-${tab.icon}-400`}></span>
-        {tab.name}
-        <span class="text-[10px] opacity-40 ml-0.5" aria-hidden="true">×</span>
-      </button>
+        <span class={'w-1.5 h-1.5 rounded-full flex-shrink-0 ' + tab.dotClass}></span>
+        <span class="select-none">{tab.name}</span>
+        <button
+          type="button"
+          class="tab-close-btn ml-1 rounded p-0.5 text-[11px] leading-none"
+          data-close-tab={tab.id}
+          aria-label={'Close ' + tab.name}
+          title={'Close ' + tab.name}
+        >
+          ×
+        </button>
+      </div>
     ))}
   </div>
 
-  <!-- Editor Actions (VS Code Style) -->
-  <div class="flex items-center gap-1.5 px-3 h-full border-b border-[var(--vscode-border)] flex-shrink-0">
-    <button id="editor-action-split" class="p-1 rounded hover:bg-white/5 text-[var(--vscode-text-muted)] hover:text-white transition-colors" title="Split Editor (Code + Preview)">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+  <!-- Editor Actions -->
+  <div class="flex items-center gap-1 px-2.5 h-full flex-shrink-0" style="border-left: 1px solid var(--vscode-border);">
+    <button
+      type="button"
+      id="editor-action-palette"
+      class="p-1.5 rounded transition-colors hover:bg-[var(--vscode-hover)]"
+      style="color: var(--vscode-text-muted);"
+      title="Command Palette (Ctrl+Shift+P)"
+      aria-label="Open Command Palette"
+    >
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+        <polyline points="4 17 10 11 4 5"></polyline>
+        <line x1="12" y1="19" x2="20" y2="19"></line>
+      </svg>
+    </button>
+    <button
+      type="button"
+      id="editor-action-split"
+      class="p-1.5 rounded transition-colors hover:bg-[var(--vscode-hover)]"
+      style="color: var(--vscode-text-muted);"
+      title="Split Editor (Code + Preview)"
+      aria-label="Switch to Split view"
+    >
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
         <rect x="3" y="3" width="18" height="18" rx="2"></rect>
         <line x1="12" y1="3" x2="12" y2="21"></line>
       </svg>
     </button>
-    <button id="editor-action-preview" class="p-1 rounded hover:bg-white/5 text-[var(--vscode-text-muted)] hover:text-white transition-colors" title="Open Preview">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+    <button
+      type="button"
+      id="editor-action-preview"
+      class="p-1.5 rounded transition-colors hover:bg-[var(--vscode-hover)]"
+      style="color: var(--vscode-text-muted);"
+      title="Full Visual Preview"
+      aria-label="Switch to Preview mode"
+    >
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
         <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"></path>
         <circle cx="12" cy="12" r="3"></circle>
       </svg>
@@ -51,57 +87,13 @@ const tabs = [
 
 <!-- Breadcrumb -->
 <div class="flex items-center justify-between px-4 flex-shrink-0 select-none" style="height: 26px; background: var(--vscode-tabbar); border-bottom: 1px solid var(--vscode-border);">
-  <div class="flex items-center gap-0.5 text-[11px] font-mono">
-    <span class="flex items-center gap-0.5">
-      <span style="color: var(--vscode-text-muted);">portfolio</span>
-    </span>
-    <span class="flex items-center gap-0.5">
-      <span class="mx-1" style="color: var(--vscode-text-muted);">›</span>
-      <span id="breadcrumb-file" style="color: var(--vscode-text);">index.html</span>
-    </span>
+  <div class="flex items-center gap-0.5 text-[11px] font-mono min-w-0">
+    <span style="color: var(--vscode-text-muted);">portfolio</span>
+    <span class="mx-1" style="color: var(--vscode-text-muted);">›</span>
+    <span id="breadcrumb-file" class="truncate" style="color: var(--vscode-text);">index.html</span>
   </div>
-  <div class="flex items-center gap-4 text-[11px] font-mono" style="color: var(--vscode-text-muted);">
-    <span>Ln 1, Col 1</span>
-    <span>HTML</span>
+  <div class="flex items-center gap-3 text-[11px] font-mono flex-shrink-0" style="color: var(--vscode-text-muted);">
+    <span id="breadcrumb-pos" class="hidden sm:inline">Ln 1, Col 1</span>
+    <span id="breadcrumb-lang">HTML</span>
   </div>
 </div>
-
-<script>
-  document.addEventListener('DOMContentLoaded', () => {
-    const tabs = document.querySelectorAll('[data-tab]');
-    const breadcrumb = document.getElementById('breadcrumb-file');
-    
-    const fileMap: Record<string, string> = {
-      index: 'index.html',
-      about: 'about.md',
-      skills: 'skills.json',
-      projects: 'projects.json',
-      contact: 'contact.json',
-    };
-
-    tabs.forEach((tab) => {
-      tab.addEventListener('click', () => {
-        const sectionId = (tab as HTMLElement).dataset.section || (tab as HTMLElement).dataset.tab;
-        if (breadcrumb && sectionId) {
-          breadcrumb.textContent = fileMap[sectionId] || 'index.html';
-        }
-      });
-    });
-
-    // Editor Action Buttons
-    const btnSplit = document.getElementById('editor-action-split');
-    const btnPreview = document.getElementById('editor-action-preview');
-
-    btnSplit?.addEventListener('click', () => {
-      if ((window as any).updateViewMode) {
-        (window as any).updateViewMode('split');
-      }
-    });
-
-    btnPreview?.addEventListener('click', () => {
-      if ((window as any).updateViewMode) {
-        (window as any).updateViewMode('preview');
-      }
-    });
-  });
-</script>

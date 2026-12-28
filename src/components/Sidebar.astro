@@ -7,73 +7,103 @@ interface Props {
   activeSection?: string;
 }
 
+interface SkillEntry {
+  name: string;
+  color: string;
+}
+
+interface ProjectEntry {
+  id: number;
+}
+
 const { activeSection = 'index' } = Astro.props;
 
+const skillEntries = Object.entries(skillsData) as Array<[string, SkillEntry[]]>;
+const projectsList = projectsData as ProjectEntry[];
+
 const sections = [
-  { id: 'index', name: 'index.html', icon: 'orange' },
-  { id: 'about', name: 'about.md', icon: 'blue' },
-  { id: 'skills', name: 'skills.json', icon: 'yellow' },
-  { id: 'projects', name: 'projects.json', icon: 'yellow' },
-  { id: 'contact', name: 'contact.json', icon: 'yellow' },
+  { id: 'index', name: 'index.html', dotClass: 'bg-orange-400' },
+  { id: 'about', name: 'about.md', dotClass: 'bg-blue-400' },
+  { id: 'skills', name: 'skills.json', dotClass: 'bg-yellow-400' },
+  { id: 'projects', name: 'projects.json', dotClass: 'bg-yellow-400' },
+  { id: 'contact', name: 'contact.json', dotClass: 'bg-yellow-400' },
 ];
 ---
 
-<aside class="relative z-20 flex-shrink-0 flex flex-col overflow-hidden transition-all duration-200 w-0 lg:w-64 sidebar" style="background: var(--vscode-sidebar);">
-  <div class="flex items-center px-4 h-9 flex-shrink-0" style="border-bottom: 1px solid var(--vscode-border);">
+<!-- Mobile Backdrop -->
+<div id="sidebar-backdrop" class="sidebar-backdrop fixed inset-0 z-20 hidden lg:hidden" aria-hidden="true"></div>
+
+<aside
+  id="portfolio-sidebar"
+  class="fixed lg:relative inset-y-0 left-12 lg:left-0 z-30 lg:z-20 flex-shrink-0 flex flex-col overflow-hidden transition-[width] duration-200 w-0 lg:w-64 sidebar"
+  style="background: var(--vscode-sidebar); border-right: 1px solid var(--vscode-border);"
+  aria-label="Explorer Sidebar"
+>
+  <div class="flex items-center justify-between px-4 h-9 flex-shrink-0" style="border-bottom: 1px solid var(--vscode-border);">
     <span class="text-[10px] font-mono uppercase tracking-[0.2em] select-none" style="color: var(--vscode-text-muted);">Explorer</span>
+    <button
+      type="button"
+      id="btn-close-sidebar-mobile"
+      class="lg:hidden p-1 rounded hover:bg-[var(--vscode-hover)]"
+      style="color: var(--vscode-text-muted);"
+      aria-label="Close sidebar"
+    >
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <line x1="18" y1="6" x2="6" y2="18"></line>
+        <line x1="6" y1="6" x2="18" y2="18"></line>
+      </svg>
+    </button>
   </div>
-  
+
   <div class="flex flex-col flex-1 overflow-hidden min-h-0">
     <!-- Workspace Folder -->
     <div class="flex items-center gap-1.5 px-3 py-1.5 select-none flex-shrink-0">
-      <svg width="10" height="10" viewBox="0 0 10 10" fill="none" class="flex-shrink-0" style="color: var(--vscode-text-muted);">
+      <svg width="10" height="10" viewBox="0 0 10 10" fill="none" class="flex-shrink-0" style="color: var(--vscode-text-muted);" aria-hidden="true">
         <path d="M2 3l3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
       </svg>
-      <span class="text-[11px] font-mono uppercase tracking-wider" style="color: var(--vscode-text-muted);">PORTFOLIO</span>
+      <span class="text-[11px] font-mono uppercase tracking-wider truncate" style="color: var(--vscode-text-muted);">PORTFOLIO</span>
     </div>
 
     <!-- File Tree -->
-    <nav class="flex-1 overflow-y-auto pb-4">
-      <!-- Root Files -->
+    <nav class="flex-1 overflow-y-auto pb-4" aria-label="Portfolio sections">
       {sections.map((section) => (
         <button
-          class={`file-item ${activeSection === section.id ? 'active' : ''}`}
+          type="button"
+          class={activeSection === section.id ? 'file-item active' : 'file-item'}
           data-section={section.id}
           style="padding-left: 20px;"
         >
-          <span class={`w-2 h-2 rounded-full flex-shrink-0 bg-${section.icon}-400`}></span>
+          <span class={'w-2 h-2 rounded-full flex-shrink-0 ' + section.dotClass}></span>
           <span class="truncate flex-1">{section.name}</span>
-          {activeSection === section.id && (
-            <span class="w-1.5 h-1.5 rounded-full mr-2 flex-shrink-0" style="background: #F5A100;"></span>
-          )}
+          <span class="active-dot w-1.5 h-1.5 rounded-full mr-1 flex-shrink-0" style="background: #f5a100;" aria-hidden="true"></span>
         </button>
       ))}
 
       <!-- Skills Folder -->
-      <div class="folder-item" style="padding-left: 20px;" id="skills-folder">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" class="flex-shrink-0">
+      <button type="button" class="folder-item" style="padding-left: 20px;" id="skills-folder" aria-expanded="false" aria-controls="skills-children">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" class="flex-shrink-0" aria-hidden="true">
           <path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"></path>
         </svg>
         <span class="text-[12px] font-mono truncate">skills/</span>
-      </div>
+      </button>
 
-      <!-- Skills Subfolders -->
       <div id="skills-children" class="hidden">
-        {Object.entries(skillsData).map(([category, skills]) => (
+        {skillEntries.map(([category, skills]) => (
           <div>
             <div class="folder-item" style="padding-left: 32px;">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" class="flex-shrink-0">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" class="flex-shrink-0" aria-hidden="true">
                 <path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"></path>
               </svg>
               <span class="text-[12px] font-mono truncate">{category}/</span>
             </div>
             {skills.map((skill) => (
               <button
+                type="button"
                 class="file-item"
                 style="padding-left: 44px;"
                 data-skill={skill.name}
               >
-                <span class="w-2 h-2 rounded-full flex-shrink-0" style={`background: ${skill.color};`}></span>
+                <span class="w-2 h-2 rounded-full flex-shrink-0" style={'background: ' + skill.color + ';'}></span>
                 <span class="truncate flex-1">{skill.name.toLowerCase()}.js</span>
               </button>
             ))}
@@ -82,17 +112,17 @@ const sections = [
       </div>
 
       <!-- Projects Folder -->
-      <div class="folder-item" style="padding-left: 20px;" id="projects-folder">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" class="flex-shrink-0">
+      <button type="button" class="folder-item" style="padding-left: 20px;" id="projects-folder" aria-expanded="false" aria-controls="projects-children">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" class="flex-shrink-0" aria-hidden="true">
           <path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"></path>
         </svg>
         <span class="text-[12px] font-mono truncate">projects/</span>
-      </div>
+      </button>
 
-      <!-- Projects Files -->
       <div id="projects-children" class="hidden">
-        {projectsData.map((project) => (
+        {projectsList.map((project) => (
           <button
+            type="button"
             class="file-item"
             style="padding-left: 32px;"
             data-project={project.id}
@@ -105,20 +135,3 @@ const sections = [
     </nav>
   </div>
 </aside>
-
-<script>
-  document.addEventListener('DOMContentLoaded', () => {
-    const skillsFolder = document.getElementById('skills-folder');
-    const skillsChildren = document.getElementById('skills-children');
-    const projectsFolder = document.getElementById('projects-folder');
-    const projectsChildren = document.getElementById('projects-children');
-
-    skillsFolder?.addEventListener('click', () => {
-      skillsChildren?.classList.toggle('hidden');
-    });
-
-    projectsFolder?.addEventListener('click', () => {
-      projectsChildren?.classList.toggle('hidden');
-    });
-  });
-</script>

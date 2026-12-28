@@ -3,6 +3,8 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: ["main"]
+  issues:
+    types: [closed, reopened, edited]
   workflow_dispatch:
 
 permissions:
@@ -16,6 +18,17 @@ concurrency:
 
 jobs:
   build:
+    if: >-
+      github.event_name != 'issues' ||
+      (
+        github.event.issue.state == 'closed' &&
+        (
+          contains(github.event.issue.labels.*.name, 'about') ||
+          contains(github.event.issue.labels.*.name, 'experience') ||
+          contains(github.event.issue.labels.*.name, 'skill') ||
+          contains(github.event.issue.labels.*.name, 'project')
+        )
+      )
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -24,11 +37,27 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: 'npm'
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Run unit tests & type checks
+        run: npm test && npm run check
+
+      - name: Cache optimized CMS assets
+        uses: actions/cache@v4
+        with:
+          path: public/assets/cms
+          key: cms-assets-${{ github.run_id }}
+          restore-keys: |
+            cms-assets-
+
+      - name: Sync & compress GitHub Issues assets (WebP + CV + snapshot + OG)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npm run sync-assets
 
       - name: Build static site
         run: npm run build

@@ -1,100 +1,123 @@
 ---
-// Bottom Panel Component
+// Bottom Panel Component (Interactive Terminal, Output, Contact, Quick Links)
 import aboutData from '../data/about.json';
 ---
 
-<div id="bottom-panel" class="flex-shrink-0 overflow-hidden transition-all duration-200 flex flex-col" style="height: 0px; background: var(--vscode-panel); border-top: 1px solid var(--vscode-border);">
-  <div class="flex items-center flex-shrink-0" style="height: 35px; background: var(--vscode-tabbar); border-bottom: 1px solid var(--vscode-border);" role="tablist" aria-label="Panel tabs">
-    <button class="h-full px-4 text-[11px] font-mono uppercase tracking-wider border-t-2 border-t-[#007acc] transition-colors duration-100" style="color: var(--vscode-text);" role="tab" aria-selected="true" data-panel="contact">
-      Contact
+<div
+  id="bottom-panel"
+  class="flex-shrink-0 overflow-hidden transition-[height] duration-200 flex flex-col"
+  style="height: 0px; background: var(--vscode-panel); border-top: 1px solid var(--vscode-border);"
+  aria-label="Bottom Panel"
+>
+  <div
+    class="flex items-center flex-shrink-0 px-1 overflow-x-auto"
+    style="height: 35px; background: var(--vscode-tabbar); border-bottom: 1px solid var(--vscode-border);"
+    role="tablist"
+    aria-label="Panel tabs"
+  >
+    <button type="button" class="bottom-panel-tab active h-full px-3.5 text-[11px] font-mono uppercase tracking-wider transition-colors flex-shrink-0" role="tab" aria-selected="true" data-panel="terminal">
+      Terminal
     </button>
-    <button class="h-full px-4 text-[11px] font-mono uppercase tracking-wider border-t-2 border-transparent transition-colors duration-100" style="color: var(--vscode-text-muted);" role="tab" aria-selected="false" data-panel="output">
+    <button type="button" class="bottom-panel-tab h-full px-3.5 text-[11px] font-mono uppercase tracking-wider transition-colors flex-shrink-0" role="tab" aria-selected="false" data-panel="stats">
+      GitHub Stats
+    </button>
+    <button type="button" class="bottom-panel-tab h-full px-3.5 text-[11px] font-mono uppercase tracking-wider transition-colors flex-shrink-0" role="tab" aria-selected="false" data-panel="output">
       Output
     </button>
-    <button class="h-full px-4 text-[11px] font-mono uppercase tracking-wider border-t-2 border-transparent transition-colors duration-100" style="color: var(--vscode-text-muted);" role="tab" aria-selected="false" data-panel="quicklinks">
+    <button type="button" class="bottom-panel-tab h-full px-3.5 text-[11px] font-mono uppercase tracking-wider transition-colors flex-shrink-0" role="tab" aria-selected="false" data-panel="contact">
+      Contact
+    </button>
+    <button type="button" class="bottom-panel-tab h-full px-3.5 text-[11px] font-mono uppercase tracking-wider transition-colors flex-shrink-0" role="tab" aria-selected="false" data-panel="quicklinks">
       Quick Links
     </button>
     <div class="flex-1"></div>
-    <button id="close-panel" class="w-9 h-full flex items-center justify-center transition-colors" style="color: var(--vscode-text-muted);" aria-label="Close panel">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
-        <polyline points="18 15 12 9 6 15"></polyline>
+    <button
+      type="button"
+      id="btn-refresh-cms"
+      class="px-2.5 h-6 mr-1 rounded text-[10px] font-mono flex items-center gap-1 hover:bg-[var(--vscode-hover)] transition-colors flex-shrink-0"
+      style="color: var(--vscode-text-muted);"
+      title="Force refresh GitHub Issues CMS"
+    >
+      <span aria-hidden="true">↻</span>
+      <span class="hidden sm:inline">Refresh CMS</span>
+    </button>
+    <button
+      type="button"
+      id="close-panel"
+      class="w-9 h-full flex items-center justify-center transition-colors hover:bg-[var(--vscode-hover)] flex-shrink-0"
+      style="color: var(--vscode-text-muted);"
+      aria-label="Close panel"
+    >
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <line x1="18" y1="6" x2="6" y2="18"></line>
+        <line x1="6" y1="6" x2="18" y2="18"></line>
       </svg>
     </button>
   </div>
-  
-  <div class="flex-1 overflow-y-auto font-mono text-xs leading-relaxed">
-    <!-- Contact Panel -->
-    <div id="panel-contact" class="p-5 space-y-4" role="tabpanel">
-      <div>
-        <p class="mb-2" style="color: var(--vscode-text-muted);">// {aboutData.name}</p>
-        <p><span class="text-[#9CDCFE]">"name"</span><span style="color: var(--vscode-text-muted);">: </span><span class="text-[#CE9178]">"{aboutData.name}"</span></p>
-        <p><span class="text-[#9CDCFE]">"email"</span><span style="color: var(--vscode-text-muted);">: </span><a href={`mailto:${aboutData.email}`} class="text-[#CE9178] hover:text-[#007acc] transition-colors">"{aboutData.email}"</a></p>
-        <p><span class="text-[#9CDCFE]">"whatsapp"</span><span style="color: var(--vscode-text-muted);">: </span><a href={`https://wa.me/${(aboutData.whatsapp || '6282234052425').replace(/[^0-9]/g, '')}`} target="_blank" class="text-[#CE9178] hover:text-[#007acc] transition-colors">"{aboutData.whatsapp || '082234052425'}"</a></p>
-        <p><span class="text-[#9CDCFE]">"github"</span><span style="color: var(--vscode-text-muted);">: </span><a href={aboutData.github} target="_blank" class="text-[#CE9178] hover:text-[#007acc] transition-colors">"{aboutData.github}"</a></p>
-        <p><span class="text-[#9CDCFE]">"location"</span><span style="color: var(--vscode-text-muted);">: </span><span class="text-[#CE9178]">"{aboutData.location}"</span></p>
+
+  <div class="flex-1 overflow-hidden flex flex-col font-mono text-xs leading-relaxed">
+    <!-- Interactive Terminal Panel -->
+    <div id="panel-terminal" class="flex-1 flex flex-col min-h-0" role="tabpanel">
+      <div class="flex items-center gap-1.5 px-3 py-1.5 flex-shrink-0 overflow-x-auto" style="border-bottom: 1px solid var(--vscode-border);">
+        <span class="text-[10px] uppercase tracking-wider mr-1 flex-shrink-0" style="color: var(--vscode-text-muted);">Run:</span>
+        {['help', 'neofetch', 'skills', 'projects', 'exp', 'contact', 'theme'].map((cmd) => (
+          <button type="button" class="term-chip" data-terminal-quick={cmd}>{cmd}</button>
+        ))}
+      </div>
+      <div id="terminal-output" class="flex-1 overflow-y-auto px-3 py-2 space-y-1 min-h-0"></div>
+      <form id="terminal-form" class="flex items-center gap-2 px-3 py-1.5 flex-shrink-0" style="border-top: 1px solid var(--vscode-border);">
+        <span class="select-none flex-shrink-0">
+          <span class="term-prompt">visitor@portfolio</span><span class="term-muted">:</span><span class="term-path">~</span><span class="term-muted">$</span>
+        </span>
+        <input
+          id="terminal-input"
+          type="text"
+          class="flex-1 bg-transparent border-none outline-none font-mono text-xs"
+          style="color: var(--vscode-text);"
+          placeholder="Type a command (try: help, neofetch, projects)..."
+          autocomplete="off"
+          spellcheck="false"
+          aria-label="Terminal command input"
+        />
+      </form>
+    </div>
+
+    <!-- GitHub Stats Panel -->
+    <div id="panel-stats" class="flex-1 overflow-y-auto p-4 hidden" role="tabpanel">
+      <div id="panel-stats-content" class="text-xs font-mono">
+        <p class="opacity-60">Loading GitHub repository statistics...</p>
       </div>
     </div>
 
     <!-- Output Panel -->
-    <div id="panel-output" class="p-5 space-y-1 hidden" role="tabpanel">
-      <p style="color: var(--vscode-text-muted);">[Portfolio] Initializing workspace...</p>
-      <p style="color: var(--vscode-text-muted);">Loading files...</p>
+    <div id="panel-output" class="flex-1 overflow-y-auto p-4 space-y-1 hidden" role="tabpanel">
+      <p style="color: var(--vscode-text-muted);">[Portfolio] Workspace initialized.</p>
       <p class="animate-pulse select-none" style="color: var(--vscode-accent);">▌</p>
     </div>
 
+    <!-- Contact Panel -->
+    <div id="panel-contact" class="flex-1 overflow-y-auto p-4 space-y-1 hidden" role="tabpanel">
+      <p id="bp-contact-comment" class="mb-2" style="color: var(--vscode-text-muted);">// {aboutData.name}</p>
+      <p><span class="text-[#9CDCFE]">"name"</span><span style="color: var(--vscode-text-muted);">: </span><span id="bp-contact-name" class="text-[#CE9178]">"{aboutData.name}"</span></p>
+      <p><span class="text-[#9CDCFE]">"email"</span><span style="color: var(--vscode-text-muted);">: </span><a id="bp-contact-email" href={'mailto:' + aboutData.email} class="text-[#CE9178] hover:underline">"{aboutData.email}"</a></p>
+      <p><span class="text-[#9CDCFE]">"whatsapp"</span><span style="color: var(--vscode-text-muted);">: </span><a id="bp-contact-whatsapp" href={'https://wa.me/' + (aboutData.whatsapp || '6282234052425').replace(/[^0-9]/g, '')} target="_blank" rel="noopener" class="text-[#CE9178] hover:underline">"{aboutData.whatsapp || '6282234052425'}"</a></p>
+      <p><span class="text-[#9CDCFE]">"github"</span><span style="color: var(--vscode-text-muted);">: </span><a id="bp-contact-github" href={aboutData.github} target="_blank" rel="noopener" class="text-[#CE9178] hover:underline">"{aboutData.github}"</a></p>
+      <p><span class="text-[#9CDCFE]">"location"</span><span style="color: var(--vscode-text-muted);">: </span><span id="bp-contact-location" class="text-[#CE9178]">"{aboutData.location}"</span></p>
+    </div>
+
     <!-- Quick Links Panel -->
-    <div id="panel-quicklinks" class="p-4 hidden" role="tabpanel">
-      <h4 class="font-mono text-[10px] uppercase tracking-wider mb-2" style="color: var(--vscode-text-muted);">Quick Links</h4>
-      <div class="grid grid-cols-2 gap-x-3 gap-y-0.5">
-        <a href="#about" class="text-[11px] hover:text-white dark:hover:text-white transition-colors leading-relaxed" style="color: var(--vscode-text-muted);">About</a>
-        <a href="#skills" class="text-[11px] hover:text-white dark:hover:text-white transition-colors leading-relaxed" style="color: var(--vscode-text-muted);">Skills</a>
-        <a href="#projects" class="text-[11px] hover:text-white dark:hover:text-white transition-colors leading-relaxed" style="color: var(--vscode-text-muted);">Projects</a>
-        <a href="#contact" class="text-[11px] hover:text-white dark:hover:text-white transition-colors leading-relaxed" style="color: var(--vscode-text-muted);">Contact</a>
-        <a href={aboutData.github} target="_blank" class="text-[11px] hover:text-white dark:hover:text-white transition-colors leading-relaxed" style="color: var(--vscode-text-muted);">GitHub</a>
-        <a href={`mailto:${aboutData.email}`} class="text-[11px] hover:text-white dark:hover:text-white transition-colors leading-relaxed" style="color: var(--vscode-text-muted);">Email</a>
-        <a href={`https://wa.me/${(aboutData.whatsapp || '6282234052425').replace(/[^0-9]/g, '')}`} target="_blank" class="text-[11px] hover:text-white dark:hover:text-white transition-colors leading-relaxed" style="color: var(--vscode-text-muted);">WhatsApp</a>
+    <div id="panel-quicklinks" class="flex-1 overflow-y-auto p-4 hidden" role="tabpanel">
+      <h4 class="font-mono text-[10px] uppercase tracking-wider mb-3" style="color: var(--vscode-text-muted);">Quick Links</h4>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <button type="button" data-navigate-section="index" class="text-left px-2.5 py-1.5 rounded text-xs hover:bg-[var(--vscode-hover)] transition-colors" style="color: var(--vscode-text);">index.html</button>
+        <button type="button" data-navigate-section="about" class="text-left px-2.5 py-1.5 rounded text-xs hover:bg-[var(--vscode-hover)] transition-colors" style="color: var(--vscode-text);">about.md</button>
+        <button type="button" data-navigate-section="skills" class="text-left px-2.5 py-1.5 rounded text-xs hover:bg-[var(--vscode-hover)] transition-colors" style="color: var(--vscode-text);">skills.json</button>
+        <button type="button" data-navigate-section="projects" class="text-left px-2.5 py-1.5 rounded text-xs hover:bg-[var(--vscode-hover)] transition-colors" style="color: var(--vscode-text);">projects.json</button>
+        <button type="button" data-navigate-section="contact" class="text-left px-2.5 py-1.5 rounded text-xs hover:bg-[var(--vscode-hover)] transition-colors" style="color: var(--vscode-text);">contact.json</button>
+        <a id="bp-quick-github" href={aboutData.github} target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded text-xs hover:bg-[var(--vscode-hover)] transition-colors" style="color: var(--vscode-accent);">GitHub ↗</a>
+        <a id="bp-quick-email" href={'mailto:' + aboutData.email} class="px-2.5 py-1.5 rounded text-xs hover:bg-[var(--vscode-hover)] transition-colors" style="color: var(--vscode-accent);">Email ↗</a>
+        <a id="bp-quick-whatsapp" href={'https://wa.me/' + (aboutData.whatsapp || '6282234052425').replace(/[^0-9]/g, '')} target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded text-xs hover:bg-[var(--vscode-hover)] transition-colors" style="color: var(--vscode-accent);">WhatsApp ↗</a>
       </div>
     </div>
   </div>
 </div>
-
-<script>
-  document.addEventListener('DOMContentLoaded', () => {
-    const panel = document.getElementById('bottom-panel');
-    const panelTabs = document.querySelectorAll('[data-panel]');
-    const panelContents = {
-      contact: document.getElementById('panel-contact'),
-      output: document.getElementById('panel-output'),
-      quicklinks: document.getElementById('panel-quicklinks'),
-    };
-    const closeBtn = document.getElementById('close-panel');
-
-    // Toggle panel
-    panelTabs.forEach((tab) => {
-      tab.addEventListener('click', () => {
-        const panelId = (tab as HTMLElement).dataset.panel;
-        
-        // Update tab states
-        panelTabs.forEach((t) => {
-          (t as HTMLElement).style.color = 'var(--vscode-text-muted)';
-          (t as HTMLElement).style.borderTopColor = 'transparent';
-        });
-        (tab as HTMLElement).style.color = 'var(--vscode-text)';
-        (tab as HTMLElement).style.borderTopColor = '#007acc';
-
-        // Show/hide panels
-        Object.values(panelContents).forEach((content) => {
-          content?.classList.add('hidden');
-        });
-        panelContents[panelId as keyof typeof panelContents]?.classList.remove('hidden');
-      });
-    });
-
-    // Close panel
-    closeBtn?.addEventListener('click', () => {
-      if (panel) {
-        panel.style.height = '0px';
-      }
-    });
-  });
-</script>
