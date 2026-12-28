@@ -1,603 +1,566 @@
 ---
-// Editor Area Component
-import aboutData from '../data/about.json';
-import skillsData from '../data/skills.json';
-import projectsData from '../data/projects.json';
+// Editor Area Component (supports build-time SEO pre-render snapshot)
+import type { BuildSnapshot } from '../lib/cms-snapshot';
 
 interface Props {
-  activeSection?: string;
+  snapshot: BuildSnapshot;
 }
 
-const { activeSection = 'index' } = Astro.props;
+const { snapshot } = Astro.props;
+const aboutData = snapshot.about || {
+  name: 'Rizky Pratama Yudha',
+  title: 'Software Engineer',
+  description: 'Welcome to my VS Code-themed portfolio.',
+  location: 'Indonesia',
+  education: '-',
+  cv: '#',
+  avatar: '',
+  email: '',
+  whatsapp: '6282234052425',
+  github: 'https://github.com/rizkypratamayudha/rizkypratamayudha.github.io',
+  bio: '',
+  education_timeline: [],
+  work_experience: [],
+};
+const preRendered = snapshot.hasSnapshot;
+const bioParagraphs = (aboutData.bio || '')
+  .split(/\n{2,}/)
+  .map((p) => p.trim())
+  .filter(Boolean);
+const preExperiences = snapshot.experiences || [];
+const preEducation = aboutData.education_timeline || [];
+const preSkillEntries = Object.entries(snapshot.skills || {}).filter(([, list]) => list.length > 0);
+const preProjects = snapshot.projects || [];
+const skillCardColors = ['card-blue', 'card-teal', 'card-purple', 'card-pink'];
+const skillTagColors = ['tag-blue', 'tag-teal', 'tag-purple', 'tag-pink', 'tag-orange'];
+const getInitials = (name: string) =>
+  (name || 'RP')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => w[0]?.toUpperCase() || '')
+    .join('')
+    .slice(0, 3) || 'RP';
 ---
 
-<main id="editor" class="flex-1 overflow-hidden" style="background: var(--vscode-editor);">
+<main id="editor" class="flex-1 overflow-hidden relative" style="background: var(--vscode-editor);">
+  <!-- Empty Editor State (shown when all tabs are closed) -->
+  <div id="editor-empty-state" class="hidden absolute inset-0 z-20 flex flex-col items-center justify-center p-6 text-center" style="background: var(--vscode-editor);">
+    <div class="max-w-md space-y-6">
+      <div class="flex justify-center">
+        <div class="w-16 h-16 rounded-2xl flex items-center justify-center" style="background: var(--vscode-hover); border: 1px solid var(--vscode-border);">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color: var(--vscode-text-muted);" aria-hidden="true">
+            <polyline points="16 18 22 12 16 6"></polyline>
+            <polyline points="8 6 2 12 8 18"></polyline>
+          </svg>
+        </div>
+      </div>
+      <div class="space-y-1.5">
+        <h2 class="text-lg font-display font-bold" style="color: var(--vscode-text);" data-i18n="empty.title">No Editors Open</h2>
+        <p class="text-xs font-mono" style="color: var(--vscode-text-muted);" data-i18n="empty.subtitle">
+          Pick a file from the Explorer or use a shortcut below.
+        </p>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5 text-left font-mono text-xs">
+        <button type="button" data-reopen-all-tabs class="empty-action-card">
+          <span class="font-semibold">Reopen All Tabs</span>
+          <span class="text-[10px] opacity-70">Restore workspace</span>
+        </button>
+        <button type="button" data-open-command-palette class="empty-action-card">
+          <span class="font-semibold">Command Palette</span>
+          <span class="text-[10px] opacity-70">Ctrl+Shift+P</span>
+        </button>
+        <button type="button" data-open-terminal class="empty-action-card">
+          <span class="font-semibold">Interactive Shell</span>
+          <span class="text-[10px] opacity-70">Ctrl+J</span>
+        </button>
+        <button type="button" data-navigate-section="index" class="empty-action-card">
+          <span class="font-semibold">Open index.html</span>
+          <span class="text-[10px] opacity-70">Start from Home</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <div class="h-full flex flex-col min-h-0">
     <div class="panel-container">
-      
       <!-- Code Panel (Left) -->
-      <div class="code-panel overflow-y-auto p-6 flex-1 min-w-0" style="background: var(--vscode-editor);">
-        
+      <div class="code-panel relative overflow-y-auto flex-1 min-w-0" style="background: var(--vscode-editor);">
+        <!-- Floating Copy Code Button -->
+        <button
+          type="button"
+          id="btn-copy-code"
+          class="copy-code-btn"
+          title="Copy current code snippet"
+          aria-label="Copy code snippet"
+        >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+          </svg>
+          <span>Copy</span>
+        </button>
+
+        <div class="code-editor-grid">
+          <div id="code-gutter" class="code-gutter select-none font-mono text-xs md:text-[13px] leading-relaxed" aria-hidden="true">1</div>
+          <div id="code-lines-host" class="code-lines-host min-w-0">
+            <div id="code-active-line-band" class="code-active-line-band hidden" aria-hidden="true"></div>
         <!-- Code Block: Index -->
-        <div id="code-block-index" class="code-block font-mono text-xs md:text-sm leading-relaxed" style="color: var(--vscode-text);">
-          <p class="comment">&lt;!-- index.html --&gt;</p>
-          <p><span class="bracket">&lt;</span><span class="key">div</span> <span class="string">class</span>=<span class="string">"hero"</span><span class="bracket">&gt;</span></p>
-          <p class="pl-4"><span class="bracket">&lt;</span><span class="key">h1</span><span class="bracket">&gt;</span><span id="code-index-name">{aboutData.name}</span><span class="bracket">&lt;/</span><span class="key">h1</span><span class="bracket">&gt;</span></p>
-          <p class="pl-4"><span class="bracket">&lt;</span><span class="key">p</span> <span class="string">class</span>=<span class="string">"title"</span><span class="bracket">&gt;</span><span id="code-index-title">{aboutData.title}</span><span class="bracket">&lt;/</span><span class="key">p</span><span class="bracket">&gt;</span></p>
-          <p class="pl-4"><span class="bracket">&lt;</span><span class="key">p</span> <span class="string">class</span>=<span class="string">"desc"</span><span class="bracket">&gt;</span><span id="code-index-desc">{aboutData.description}</span><span class="bracket">&lt;/</span><span class="key">p</span><span class="bracket">&gt;</span></p>
-          
-          <p class="pl-4 mt-3"><span class="bracket">&lt;</span><span class="key">div</span> <span class="string">class</span>=<span class="string">"quick-links"</span><span class="bracket">&gt;</span></p>
-          <p class="pl-8"><span class="bracket">&lt;</span><span class="key">a</span> <span class="string">href</span>=<span class="string">"<span id="code-index-github">{aboutData.github}</span>"</span><span class="bracket">&gt;</span>GitHub<span class="bracket">&lt;/</span><span class="key">a</span><span class="bracket">&gt;</span></p>
-          <p class="pl-8"><span class="bracket">&lt;</span><span class="key">a</span> <span class="string">href</span>=<span class="string">"mailto:<span id="code-index-email">{aboutData.email}</span>"</span><span class="bracket">&gt;</span>Email<span class="bracket">&lt;/</span><span class="key">a</span><span class="bracket">&gt;</span></p>
-          <p class="pl-4"><span class="bracket">&lt;/</span><span class="key">div</span><span class="bracket">&gt;</span></p>
-          <p><span class="bracket">&lt;/</span><span class="key">div</span><span class="bracket">&gt;</span></p>
-          
-          <div class="mt-6">
-            <p class="comment">// Scroll panel preview di kanan untuk melihat bagian lainnya,</p>
-            <p class="comment">// atau klik tab/file di sidebar untuk berpindah langsung.</p>
-          </div>
+        <div id="code-block-index" class="code-block font-mono text-xs md:text-[13px] leading-relaxed" style="color: var(--vscode-text);">
+          <pre class="font-mono whitespace-pre-wrap"><code id="code-index-code"><span class="comment">&lt;!-- index.html --&gt;</span>
+<span class="bracket">&lt;</span><span class="key">div</span> <span class="string">class</span>=<span class="string">"hero"</span><span class="bracket">&gt;</span>
+  <span class="bracket">&lt;</span><span class="key">h1</span><span class="bracket">&gt;</span><span id="code-index-name">{aboutData.name}</span><span class="bracket">&lt;/</span><span class="key">h1</span><span class="bracket">&gt;</span>
+  <span class="bracket">&lt;</span><span class="key">p</span> <span class="string">class</span>=<span class="string">"title"</span><span class="bracket">&gt;</span><span id="code-index-title">{aboutData.title}</span><span class="bracket">&lt;/</span><span class="key">p</span><span class="bracket">&gt;</span>
+  <span class="bracket">&lt;</span><span class="key">p</span> <span class="string">class</span>=<span class="string">"desc"</span><span class="bracket">&gt;</span><span id="code-index-desc">{aboutData.description}</span><span class="bracket">&lt;/</span><span class="key">p</span><span class="bracket">&gt;</span>
+
+  <span class="bracket">&lt;</span><span class="key">div</span> <span class="string">class</span>=<span class="string">"quick-links"</span><span class="bracket">&gt;</span>
+    <span class="bracket">&lt;</span><span class="key">a</span> <span class="string">href</span>=<span class="string">"<span id="code-index-github">{aboutData.github}</span>"</span><span class="bracket">&gt;</span>GitHub<span class="bracket">&lt;/</span><span class="key">a</span><span class="bracket">&gt;</span>
+    <span class="bracket">&lt;</span><span class="key">a</span> <span class="string">href</span>=<span class="string">"mailto:<span id="code-index-email">{aboutData.email}</span>"</span><span class="bracket">&gt;</span>Email<span class="bracket">&lt;/</span><span class="key">a</span><span class="bracket">&gt;</span>
+  <span class="bracket">&lt;/</span><span class="key">div</span><span class="bracket">&gt;</span>
+<span class="bracket">&lt;/</span><span class="key">div</span><span class="bracket">&gt;</span>
+
+<span class="comment">// Scroll the preview panel on the right,</span>
+<span class="comment">// or click any tab/file in the sidebar to jump directly.</span></code></pre>
         </div>
 
         <!-- Code Block: About -->
         <div id="code-block-about" class="code-block hidden font-mono text-xs md:text-sm leading-relaxed" style="color: var(--vscode-text);">
-          <p class="comment">---</p>
-          <p><span class="key">layout</span>: <span class="string">post</span></p>
-          <p><span class="key">title</span>: <span class="string">"About Me"</span></p>
-          <p><span class="key">author</span>: <span class="string">"{aboutData.name}"</span></p>
-          <p class="comment">---</p>
-          <br/>
-          <p class="text-xl font-bold syntax-heading"># About Me</p>
-          <p class="mt-2" id="code-about-bio">{aboutData.bio}</p>
+          <pre class="font-mono whitespace-pre-wrap break-words"><code><span class="comment">---</span>
+<span class="key">layout</span>: <span class="string">portfolio</span>
+<span class="key">title</span>: <span class="string">"About Me"</span>
+<span class="key">author</span>: <span class="string">"<span id="code-about-author">{aboutData.name}</span>"</span>
+<span class="comment">---</span>
+
+<span class="text-lg font-bold syntax-heading"># About Me</span>
+
+<span id="code-about-bio">{aboutData.bio}</span></code></pre>
         </div>
 
         <!-- Code Block: Skills -->
         <div id="code-block-skills" class="code-block hidden font-mono text-xs md:text-sm leading-relaxed" style="color: var(--vscode-text);">
-          <pre id="code-skills-json" class="font-mono text-xs md:text-sm leading-relaxed" style="color: var(--vscode-text);">
-            <p class="comment">/**</p>
-            <p class="comment"> * Skills & Technologies</p>
-            <p class="comment"> * @source GitHub Issues (label: skill)</p>
-            <p class="comment"> * @sync   Fetched at runtime — close an issue to publish</p>
-            <p class="comment"> */</p>
-            <br/>
-            <p class="comment">// ⏳ Syncing skills from GitHub Issues...</p>
-            <p class="bracket">&#123;</p>
-            <div class="pl-4">
-              <p><span class="key">"status"</span>: <span class="string">"loading"</span>,</p>
-              <p><span class="key">"source"</span>: <span class="string">"github-issues"</span>,</p>
-              <p><span class="key">"filter"</span>: <span class="string">"state=closed&label=skill"</span></p>
-            </div>
-            <p class="bracket">&#125;</p>
-          </pre>
+          <pre class="font-mono whitespace-pre-wrap break-words"><code id="code-skills-json"><span class="comment">/**
+ * Skills &amp; Technologies
+ * @source GitHub Issues (label: skill)
+ */</span>
+<span class="bracket">&#123;</span>
+  <span class="key">"status"</span>: <span class="string">"loading"</span>,
+  <span class="key">"source"</span>: <span class="string">"github-issues"</span>
+<span class="bracket">&#125;</span></code></pre>
         </div>
 
         <!-- Code Block: Projects -->
         <div id="code-block-projects" class="code-block hidden font-mono text-xs md:text-sm leading-relaxed" style="color: var(--vscode-text);">
-          <pre id="code-projects-json" class="font-mono text-xs md:text-sm leading-relaxed" style="color: var(--vscode-text);">
-            <p class="comment">/**</p>
-            <p class="comment"> * Projects Portfolio</p>
-            <p class="comment"> * @source GitHub Issues (label: project)</p>
-            <p class="comment"> * @sync   Fetched at runtime — close an issue to publish</p>
-            <p class="comment"> */</p>
-            <br/>
-            <p class="comment">// ⏳ Syncing projects from GitHub Issues...</p>
-            <p class="bracket">[</p>
-            <div class="pl-4">
-              <p><span class="bracket">&#123;</span></p>
-              <div class="pl-4">
-                <p><span class="key">"status"</span>: <span class="string">"loading"</span>,</p>
-                <p><span class="key">"source"</span>: <span class="string">"github-issues"</span>,</p>
-                <p><span class="key">"filter"</span>: <span class="string">"state=closed&label=project"</span></p>
-              </div>
-              <p><span class="bracket">&#125;</span></p>
-            </div>
-            <p class="bracket">]</p>
-          </pre>
+          <pre class="font-mono whitespace-pre-wrap break-words"><code id="code-projects-json"><span class="comment">/**
+ * Projects Portfolio
+ * @source GitHub Issues (label: project)
+ */</span>
+<span class="bracket">[</span>
+  <span class="bracket">&#123;</span>
+    <span class="key">"status"</span>: <span class="string">"loading"</span>,
+    <span class="key">"source"</span>: <span class="string">"github-issues"</span>
+  <span class="bracket">&#125;</span>
+<span class="bracket">]</span></code></pre>
         </div>
 
         <!-- Code Block: Contact -->
         <div id="code-block-contact" class="code-block hidden font-mono text-xs md:text-sm leading-relaxed" style="color: var(--vscode-text);">
-          <pre id="code-contact-json" class="font-mono text-xs md:text-sm leading-relaxed" style="color: var(--vscode-text);">
-            <p class="comment">// Contact Information</p>
-            <p class="bracket">&#123;</p>
-            <div class="pl-4">
-              <p><span class="key">"name"</span>: <span class="string">"<span id="code-contact-name">{aboutData.name}</span>"</span>,</p>
-              <p><span class="key">"title"</span>: <span class="string">"<span id="code-contact-title">{aboutData.title}</span>"</span>,</p>
-              <p><span class="key">"email"</span>: <span class="string">"<span id="code-contact-email">{aboutData.email}</span>"</span>,</p>
-              <p><span class="key">"whatsapp"</span>: <span class="string">"<span id="code-contact-whatsapp">{aboutData.whatsapp || "6282234052425"}</span>"</span>,</p>
-              <p><span class="key">"github"</span>: <span class="string">"<span id="code-contact-github">{aboutData.github}</span>"</span>,</p>
-              <p><span class="key">"location"</span>: <span class="string">"<span id="code-contact-location">{aboutData.location}</span>"</span>,</p>
-              <p><span class="key">"availableForFreelance"</span>: <span class="syntax-boolean">true</span></p>
-            </div>
-            <p class="bracket">&#125;</p>
-          </pre>
+          <pre class="font-mono whitespace-pre-wrap break-words"><code><span class="comment">// Contact Information</span>
+<span class="bracket">&#123;</span>
+  <span class="key">"name"</span>: <span class="string">"<span id="code-contact-name">{aboutData.name}</span>"</span>,
+  <span class="key">"title"</span>: <span class="string">"<span id="code-contact-title">{aboutData.title}</span>"</span>,
+  <span class="key">"email"</span>: <span class="string">"<span id="code-contact-email">{aboutData.email}</span>"</span>,
+  <span class="key">"whatsapp"</span>: <span class="string">"<span id="code-contact-whatsapp">{aboutData.whatsapp || '6282234052425'}</span>"</span>,
+  <span class="key">"github"</span>: <span class="string">"<span id="code-contact-github">{aboutData.github}</span>"</span>,
+  <span class="key">"location"</span>: <span class="string">"<span id="code-contact-location">{aboutData.location}</span>"</span>,
+  <span class="key">"availableForFreelance"</span>: <span class="syntax-boolean">true</span>
+<span class="bracket">&#125;</span></code></pre>
         </div>
-
+          </div>
+        </div>
       </div>
 
-      <!-- Panel Resizer -->
-      <div class="panel-resizer" aria-hidden="true"></div>
+      <!-- Panel Resizer (double-click to reset split) -->
+      <div class="panel-resizer" role="separator" aria-orientation="vertical" aria-label="Resize code and preview panels" title="Drag to resize · Double-click to reset"></div>
 
       <!-- Preview Panel (Continuous Scroll Container) -->
-      <div id="main-preview-panel" class="preview-panel overflow-y-auto p-6 md:p-12 min-w-0 scroll-smooth">
-        <div class="w-full space-y-16">
-          
+      <div id="main-preview-panel" class="preview-panel overflow-y-auto p-6 md:p-10 min-w-0 scroll-smooth">
+        <div class="w-full max-w-4xl mx-auto space-y-14">
+          <!-- CMS Sync Status / Fallback Banner -->
+          <div id="cms-sync-banner" class="sync-banner hidden" role="status" aria-live="polite"></div>
+
           <!-- Section 1: Index / Hero -->
-          <section id="section-index" data-section-name="index" class="min-h-[70vh] flex flex-col justify-center scroll-mt-6">
-            <!-- Skeleton Loader -->
-            <div id="preview-index-skeleton" class="space-y-6 animate-pulse">
-              <div class="h-6 bg-slate-800/40 rounded-full w-28"></div>
-              <div class="h-12 bg-gradient-to-r from-slate-800/60 to-slate-800/20 rounded-lg w-3/4"></div>
-              <div class="h-8 bg-slate-800/40 rounded-lg w-1/2"></div>
+          <section id="section-index" data-section-name="index" class="relative overflow-hidden rounded-3xl min-h-[60vh] flex flex-col justify-center scroll-mt-6 py-6 px-1">
+            <!-- Lazy-loaded Three.js ambient geometric scene -->
+            <div id="hero-three-bg" class="hero-three-bg" aria-hidden="true"></div>
+
+            <div id="preview-index-skeleton" class={preRendered ? 'hidden relative z-10 space-y-6 animate-pulse' : 'relative z-10 space-y-6 animate-pulse'}>
+              <div class="h-6 bg-slate-800/40 rounded-full w-32"></div>
+              <div class="h-12 bg-slate-800/60 rounded-xl w-3/4"></div>
+              <div class="h-7 bg-slate-800/40 rounded-lg w-1/2"></div>
               <div class="space-y-2.5">
                 <div class="h-4 bg-slate-800/30 rounded w-full"></div>
                 <div class="h-4 bg-slate-800/30 rounded w-5/6"></div>
               </div>
               <div class="bento-grid mt-8">
-                <div class="h-20 bg-slate-800/20 rounded-xl"></div>
-                <div class="h-20 bg-slate-800/20 rounded-xl"></div>
+                <div class="h-20 bg-slate-800/20 rounded-2xl"></div>
+                <div class="h-20 bg-slate-800/20 rounded-2xl"></div>
               </div>
             </div>
 
-            <!-- Main Content (Hidden until loaded) -->
-            <div id="preview-index-content" class="hidden space-y-7">
-              <!-- Status pill -->
+            <div id="preview-index-content" class={preRendered ? 'relative z-10 space-y-5' : 'relative z-10 hidden space-y-5'}>
               <div class="animate-fade-in-up">
                 <span class="pill-badge pill-badge-teal">
                   <span class="w-2 h-2 rounded-full bg-teal-400 animate-pulse"></span>
-                  Available for Projects
+                  <span data-i18n="hero.available">Available for Projects</span>
                 </span>
               </div>
 
-              <!-- Hero title -->
-              <div class="space-y-3 animate-fade-in-up" style="animation-delay: 0.1s;">
-                <h1 class="text-4xl md:text-5xl font-extrabold tracking-tight font-display" style="line-height: 1.05;">
-                  Hi, I'm <span id="preview-index-name-gradient" class="gradient-text">{aboutData.name}</span>
+              <div class="space-y-2 animate-fade-in-up" style="animation-delay: 0.08s;">
+                <h1 class="preview-hero-title text-4xl md:text-5xl font-extrabold tracking-tight font-display" style="line-height: 1.08;">
+                  <span data-i18n="hero.hi">Hi, I'm</span> <span id="preview-index-name-gradient" class="gradient-text">{aboutData.name}</span>
                 </h1>
                 <p id="preview-index-title" class="preview-hero-subtitle text-lg md:text-xl font-medium text-slate-400">
                   {aboutData.title}
                 </p>
               </div>
 
-              <!-- Description -->
-              <p id="preview-index-desc" class="text-sm md:text-base text-slate-400/80 leading-relaxed max-w-xl animate-fade-in-up" style="animation-delay: 0.2s;">
+              <p id="preview-index-desc" class="text-sm md:text-[15px] text-slate-400/80 leading-relaxed max-w-2xl animate-fade-in-up" style="animation-delay: 0.14s;">
                 {aboutData.description}
               </p>
 
-              <!-- Bento Info Grid -->
-              <div class="bento-grid mt-8 animate-fade-in-up" style="animation-delay: 0.3s;">
-                <div class="preview-card card-blue rounded-xl p-4 flex items-center gap-3">
-                  <div class="p-2.5 rounded-lg bg-blue-500/10 text-blue-400">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+              <div class="bento-grid mt-4 animate-fade-in-up" style="animation-delay: 0.2s;">
+                <div class="preview-card card-blue rounded-xl p-3.5 flex items-center gap-3">
+                  <div class="p-2.5 rounded-xl bg-blue-500/10 text-blue-400 flex-shrink-0">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
                   </div>
-                  <div>
-                    <p class="text-[10px] text-slate-500 uppercase tracking-wider font-mono">Location</p>
-                    <p id="preview-index-location" class="text-sm font-semibold text-slate-200">{aboutData.location}</p>
+                  <div class="min-w-0">
+                    <p class="text-[10px] text-slate-500 uppercase tracking-wider font-mono" data-i18n="hero.location">Location</p>
+                    <p id="preview-index-location" class="text-xs md:text-sm font-semibold text-slate-200 leading-snug">{aboutData.location}</p>
                   </div>
                 </div>
-                <div class="preview-card card-teal rounded-xl p-4 flex items-center gap-3">
-                  <div class="p-2.5 rounded-lg bg-teal-500/10 text-teal-400">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10v6M22 6c0-1.1-2-2-5-2H7C4 4 2 4.9 2 6M22 18c0 1.1-2 2-5 2H7c-3 0-5-.9-5-2M2 10c0 1.1 2 2 5 2h10c3 0 5-.9 5-2"></path></svg>
+                <div class="preview-card card-teal rounded-xl p-3.5 flex items-center gap-3">
+                  <div class="p-2.5 rounded-xl bg-teal-500/10 text-teal-400 flex-shrink-0">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 10v6M2 10v6M22 6c0-1.1-2-2-5-2H7C4 4 2 4.9 2 6M22 18c0 1.1-2 2-5 2H7c-3 0-5-.9-5-2M2 10c0 1.1 2 2 5 2h10c3 0 5-.9 5-2"></path></svg>
                   </div>
-                  <div>
-                    <p class="text-[10px] text-slate-500 uppercase tracking-wider font-mono">Education</p>
-                    <p id="preview-index-education" class="text-sm font-semibold text-slate-200 truncate max-w-[180px]" title={aboutData.education}>{aboutData.education}</p>
+                  <div class="min-w-0">
+                    <p class="text-[10px] text-slate-500 uppercase tracking-wider font-mono" data-i18n="hero.education">Education</p>
+                    <p id="preview-index-education" class="text-xs md:text-sm font-semibold text-slate-200 leading-snug">{aboutData.education}</p>
                   </div>
                 </div>
               </div>
 
-              <!-- Action Buttons -->
-              <div class="flex flex-wrap gap-3 pt-2 animate-fade-in-up" style="animation-delay: 0.4s;">
-                <a id="preview-index-cv" href={aboutData.cv} target="_blank" class="btn-primary">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"></path></svg>
-                  Download CV
+              <div class="flex flex-wrap gap-3 pt-2 animate-fade-in-up" style="animation-delay: 0.26s;">
+                <a
+                  id="preview-index-cv"
+                  href={aboutData.cv || '#'}
+                  target="_blank"
+                  rel="noopener"
+                  class={aboutData.cv && aboutData.cv !== '#' ? 'btn-primary' : 'btn-primary opacity-50 pointer-events-none'}
+                  aria-disabled={aboutData.cv && aboutData.cv !== '#' ? undefined : 'true'}
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"></path></svg>
+                  <span data-i18n="hero.downloadCv">Download CV</span>
                 </a>
-                <button onclick="document.querySelector('[data-section=\'contact\']').click()" class="btn-ghost">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
-                  Contact Me
+                <a href="/resume" class="btn-ghost">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+                  <span data-i18n="hero.resume">Print Resume</span>
+                </a>
+                <button type="button" data-navigate-section="contact" class="btn-ghost">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                  <span data-i18n="hero.contactMe">Contact Me</span>
                 </button>
               </div>
             </div>
           </section>
 
-          <hr class="border-slate-800/80 my-10" />
+          <hr class="section-divider" />
 
           <!-- Section 2: About Me -->
           <section id="section-about" data-section-name="about" class="space-y-8 scroll-mt-6">
-            <!-- Section Header -->
-            <div class="flex items-center gap-4">
-              <div>
-                <h2 class="text-2xl font-bold mb-1 border-none pb-0 text-slate-200 font-display">About Me</h2>
-                <div class="w-10 h-1 bg-gradient-to-r from-indigo-500 to-teal-400 rounded-full"></div>
-              </div>
+            <div>
+              <h2 class="text-2xl font-bold mb-1 text-slate-200 font-display" data-i18n="section.about">About Me</h2>
+              <div class="w-10 h-1 bg-gradient-to-r from-indigo-500 to-teal-400 rounded-full"></div>
             </div>
 
-            <!-- Skeleton Loader -->
-            <div id="preview-about-skeleton" class="space-y-6 animate-pulse">
-              <div class="flex gap-5 p-5 rounded-xl border border-slate-800/60 bg-slate-800/10">
-                <div class="w-20 h-20 rounded-full bg-slate-700/50 flex-shrink-0"></div>
+            <div id="preview-about-skeleton" class={preRendered ? 'hidden space-y-6 animate-pulse' : 'space-y-6 animate-pulse'}>
+              <div class="flex gap-5 p-5 rounded-2xl border border-slate-800/60 bg-slate-800/20">
+                <div class="w-20 h-20 rounded-full bg-slate-800/60 flex-shrink-0"></div>
                 <div class="flex-1 space-y-3 pt-1">
-                  <div class="h-5 bg-slate-700/50 rounded w-1/3"></div>
-                  <div class="h-3 bg-slate-700/30 rounded w-1/4"></div>
+                  <div class="h-5 bg-slate-800/60 rounded w-1/3"></div>
+                  <div class="h-3 bg-slate-800/40 rounded w-1/4"></div>
                   <div class="flex gap-2 pt-1">
-                    <div class="h-6 bg-slate-800/50 rounded-full w-28"></div>
-                    <div class="h-6 bg-slate-800/50 rounded-full w-24"></div>
+                    <div class="h-6 bg-slate-800/40 rounded-full w-28"></div>
+                    <div class="h-6 bg-slate-800/40 rounded-full w-24"></div>
                   </div>
                 </div>
               </div>
-              <div class="space-y-2 pl-4 border-l-2 border-slate-800/40">
-                <div class="h-3 bg-slate-800/40 rounded w-full"></div>
-                <div class="h-3 bg-slate-800/40 rounded w-5/6"></div>
-              </div>
             </div>
 
-            <!-- Main Content (Hidden until loaded) -->
-            <div id="preview-about-content" class="hidden space-y-8">
-              <!-- Profile Hero Card -->
-              <div class="preview-card card-blue rounded-2xl p-5 flex flex-col sm:flex-row gap-5 items-start animate-fade-in-up">
-                <!-- Avatar -->
+            <div id="preview-about-content" class={preRendered ? 'space-y-8' : 'hidden space-y-8'}>
+              <div class="preview-card card-blue rounded-2xl p-5 flex flex-col sm:flex-row gap-5 items-start">
                 <div class="w-20 h-20 rounded-full bg-gradient-to-tr from-indigo-500 via-blue-500 to-teal-400 p-[2.5px] shadow-lg shadow-indigo-500/25 flex-shrink-0 overflow-hidden relative">
                   <div id="preview-about-avatar-fallback" class="w-full h-full rounded-full bg-slate-800 flex items-center justify-center text-xl font-bold font-mono text-white">
-                    {aboutData.name.split(' ').map(w => w[0]).join('').slice(0, 3)}
+                    RP
                   </div>
                   <img
                     id="preview-about-avatar"
-                    src={aboutData.avatar}
-                    alt="Avatar"
+                    src=""
+                    alt="Profile avatar"
+                    width="80"
+                    height="80"
+                    loading="lazy"
+                    decoding="async"
                     class="absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-300 rounded-full"
                     onload="this.classList.remove('opacity-0')"
                     onerror="this.style.display='none'"
                   />
                 </div>
 
-                <!-- Profile Info -->
                 <div class="flex-1 min-w-0 space-y-3">
                   <div>
-                    <h3 id="preview-about-name" class="font-bold text-lg text-slate-100 font-display">{aboutData.name}</h3>
-                    <p id="preview-about-title" class="text-sm text-indigo-400 font-mono mt-0.5">{aboutData.title}</p>
+                    <h3 id="preview-about-name" class="font-bold text-lg text-slate-100 font-display">Rizky Pratama Yudha</h3>
+                    <p id="preview-about-title" class="text-sm text-indigo-400 font-mono mt-0.5">Developer</p>
                   </div>
                   <div class="flex flex-wrap gap-2">
-                    <span id="preview-about-email" class="pill-badge pill-badge-blue truncate max-w-full">
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
-                      {aboutData.email}
-                    </span>
+                    <span id="preview-about-email" class="pill-badge pill-badge-blue truncate max-w-full hidden"></span>
                     <span id="preview-about-location-detail" class="pill-badge pill-badge-teal">
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
-                      {aboutData.location}
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                      <span>Indonesia</span>
                     </span>
                   </div>
                 </div>
               </div>
 
-              <!-- Bio Section -->
-              <div class="space-y-3 animate-fade-in-up" style="animation-delay: 0.1s;">
+              <div class="space-y-3">
                 <h4 class="text-xs font-mono uppercase tracking-wider text-slate-500 flex items-center gap-2">
-                  <span class="w-4 h-[1px] bg-slate-700"></span>
-                  Biography
+                  <span class="w-4 h-[1px] bg-slate-700/40"></span>
+                  <span data-i18n="section.biography">Biography</span>
                 </h4>
                 <div id="preview-about-bio-container" class="space-y-3 pl-4 border-l-2 border-indigo-500/30 text-sm leading-7 text-slate-300/90">
-                  {aboutData.bio.split('\n\n').map((paragraph) => (
-                    <p>{paragraph}</p>
-                  ))}
+                  {bioParagraphs.length > 0 ? bioParagraphs.map((p) => <p>{p}</p>) : <p class="italic opacity-60">Biography will appear once synced from GitHub Issues.</p>}
                 </div>
               </div>
 
-              <!-- Work Experience Timeline -->
-              <div class="space-y-4 animate-fade-in-up" style="animation-delay: 0.15s;">
+              <div class="space-y-4">
                 <h4 class="text-xs font-mono uppercase tracking-wider text-slate-500 flex items-center gap-2">
-                  <span class="w-4 h-[1px] bg-slate-700"></span>
-                  Work Experience
+                  <span class="w-4 h-[1px] bg-slate-700/40"></span>
+                  <span data-i18n="section.experience">Work Experience</span>
                 </h4>
                 <div id="preview-about-experience" class="relative space-y-5 pl-6 border-l-2 border-teal-500/40 ml-2">
-                  {aboutData.work_experience && aboutData.work_experience.length > 0 ? (
-                    aboutData.work_experience.map((item, i) => (
-                      <div class={`relative animate-fade-in-up stagger-${i + 1}`}>
-                        <div class="absolute -left-[31px] top-3 w-3 h-3 rounded-full bg-gradient-to-br from-teal-400 to-indigo-500 border-[3px] border-[#080b14] shadow-lg shadow-teal-500/30"></div>
-                        <div class={`preview-card rounded-xl p-4 space-y-2 ${i % 2 === 0 ? 'card-teal' : 'card-blue'}`}>
-                          <div class="flex flex-wrap items-center justify-between gap-2">
-                            <span class="pill-badge pill-badge-teal text-[10px] px-2 py-0.5">{item.period}</span>
-                            {item.location && <span class="text-[10px] font-mono text-slate-500">{item.location}</span>}
-                          </div>
-                          <h5 class="font-bold text-slate-200 mt-1 text-sm font-display">{item.role}</h5>
-                          <p class="text-xs text-teal-400 font-mono font-semibold">{item.company}</p>
-                          <p class="text-xs text-slate-400/80 leading-relaxed whitespace-pre-line">{item.description}</p>
-                          {item.technologies && item.technologies.length > 0 && (
-                            <div class="flex flex-wrap gap-1.5 pt-1">
-                              {item.technologies.map((t) => (
-                                <span class="skill-tag tag-teal text-[10px]">{t}</span>
-                              ))}
-                            </div>
-                          )}
+                  {preExperiences.length > 0 ? preExperiences.map((item, i) => (
+                    <div class={`relative stagger-${Math.min(i + 1, 8)}`}>
+                      <div class="timeline-dot timeline-dot-teal"></div>
+                      <div class={`preview-card ${i % 2 === 0 ? 'card-teal' : 'card-blue'} rounded-xl p-4 space-y-2`}>
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                          <span class="pill-badge pill-badge-teal text-[10px] px-2 py-0.5">{item.period}</span>
+                          {item.location && <span class="text-[10px] font-mono text-slate-500">{item.location}</span>}
                         </div>
+                        <h5 class="font-bold text-slate-200 mt-1 text-sm font-display">{item.role}</h5>
+                        <p class="text-xs text-teal-400 font-mono font-semibold">{item.company}</p>
+                        <p class="text-xs text-slate-400/80 leading-relaxed whitespace-pre-line">{item.description}</p>
+                        {item.technologies && item.technologies.length > 0 && (
+                          <div class="flex flex-wrap gap-1.5 pt-1">
+                            {item.technologies.map((t) => <span class="skill-tag tag-teal text-[10px]">{t}</span>)}
+                          </div>
+                        )}
                       </div>
-                    ))
-                  ) : (
-                    <p class="text-xs font-mono text-slate-500 italic pl-1">Belum ada pengalaman kerja terdaftar. Tambahkan via GitHub Issues!</p>
+                    </div>
+                  )) : (
+                    <p class="text-xs font-mono text-slate-500 italic pl-1">No work experience entries yet.</p>
                   )}
                 </div>
               </div>
 
               <hr class="section-divider" />
 
-              <!-- Education Timeline -->
-              <div class="space-y-4 animate-fade-in-up" style="animation-delay: 0.2s;">
+              <div class="space-y-4">
                 <h4 class="text-xs font-mono uppercase tracking-wider text-slate-500 flex items-center gap-2">
-                  <span class="w-4 h-[1px] bg-slate-700"></span>
-                  Education Timeline
+                  <span class="w-4 h-[1px] bg-slate-700/40"></span>
+                  <span data-i18n="section.education">Education Timeline</span>
                 </h4>
                 <div id="preview-about-timeline" class="relative space-y-5 pl-6 border-l-2 border-slate-700/40 ml-2">
-                  {aboutData.education_timeline.map((item, i) => (
-                    <div class={`relative animate-fade-in-up stagger-${i + 1}`}>
-                      <div class="absolute -left-[31px] top-3 w-3 h-3 rounded-full bg-gradient-to-br from-indigo-500 to-blue-500 border-[3px] border-[#080b14] shadow-lg shadow-indigo-500/30"></div>
-                      <div class={`preview-card rounded-xl p-4 space-y-2 ${i % 2 === 0 ? 'card-blue' : 'card-purple'}`}>
+                  {preEducation.length > 0 ? preEducation.map((item, i) => (
+                    <div class={`relative stagger-${Math.min(i + 1, 8)}`}>
+                      <div class="timeline-dot timeline-dot-indigo"></div>
+                      <div class={`preview-card ${i % 2 === 0 ? 'card-blue' : 'card-purple'} rounded-xl p-4 space-y-2`}>
                         <span class="pill-badge pill-badge-purple text-[10px] px-2 py-0.5">{item.period}</span>
                         <h5 class="font-bold text-slate-200 mt-1 text-sm font-display">{item.institution}</h5>
                         <p class="text-xs text-indigo-400 font-mono">{item.major}</p>
                         <p class="text-xs text-slate-400/80 leading-relaxed">{item.description}</p>
                       </div>
                     </div>
-                  ))}
+                  )) : (
+                    <p class="text-xs font-mono text-slate-500 italic pl-1">No education timeline entries yet.</p>
+                  )}
                 </div>
               </div>
-
             </div>
           </section>
 
-          <hr class="border-slate-800/80 my-10" />
+          <hr class="section-divider" />
 
           <!-- Section 3: Skills Dashboard -->
           <section id="section-skills" data-section-name="skills" class="space-y-8 scroll-mt-6">
             <div>
-              <h2 class="text-2xl font-bold mb-1 border-none pb-0 text-slate-200 font-display">Skills Dashboard</h2>
+              <h2 class="text-2xl font-bold mb-1 text-slate-200 font-display" data-i18n="section.skills">Skills Dashboard</h2>
               <div class="w-10 h-1 bg-gradient-to-r from-indigo-500 to-teal-400 rounded-full"></div>
             </div>
 
             <div id="preview-skills-grid" class="bento-grid">
-              <div class="preview-card card-blue rounded-xl p-5 space-y-4 animate-pulse">
-                <div class="h-4 bg-slate-800/60 rounded w-1/3"></div>
-                <div class="flex flex-wrap gap-2 pt-1">
-                  <div class="h-7 bg-slate-800/40 rounded-lg w-16"></div>
-                  <div class="h-7 bg-slate-800/40 rounded-lg w-24"></div>
-                  <div class="h-7 bg-slate-800/40 rounded-lg w-12"></div>
+              {preSkillEntries.length > 0 ? preSkillEntries.map(([category, list], catIdx) => (
+                <div class={`preview-card ${skillCardColors[catIdx % skillCardColors.length]} rounded-xl p-5 space-y-4`}>
+                  <h3 class="font-semibold text-sm uppercase tracking-wider text-slate-400 flex items-center gap-2 font-display">
+                    <span class="w-2 h-2 rounded-full flex-shrink-0" style={`background: ${list[0]?.color || '#6366f1'};`}></span>
+                    {category}
+                    <span class="ml-auto text-[10px] font-mono opacity-60">{list.length}</span>
+                  </h3>
+                  <div class="flex flex-wrap gap-2 pt-1">
+                    {list.map((skill, sIdx) => (
+                      <button type="button" class={`skill-tag skill-tag-clickable ${skillTagColors[sIdx % skillTagColors.length]} inline-flex items-center gap-1.5`} data-skill-filter={skill.name}>
+                        {skill.icon ? (
+                          <img src={skill.icon} alt={skill.name} loading="lazy" decoding="async" width="16" height="16" class="w-4 h-4 object-contain flex-shrink-0" />
+                        ) : (
+                          <span class="w-2 h-2 rounded-full flex-shrink-0" style={`background: ${skill.color || '#007acc'};`}></span>
+                        )}
+                        <span>{skill.name}</span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
-              <div class="preview-card card-teal rounded-xl p-5 space-y-4 animate-pulse">
-                <div class="h-4 bg-slate-800/60 rounded w-1/4"></div>
-                <div class="flex flex-wrap gap-2 pt-1">
-                  <div class="h-7 bg-slate-800/40 rounded-lg w-20"></div>
-                  <div class="h-7 bg-slate-800/40 rounded-lg w-16"></div>
-                  <div class="h-7 bg-slate-800/40 rounded-lg w-20"></div>
+              )) : (
+                <div class="preview-card card-blue rounded-xl p-5 space-y-4 animate-pulse">
+                  <div class="h-4 bg-slate-800/60 rounded w-1/3"></div>
+                  <div class="flex flex-wrap gap-2 pt-1">
+                    <div class="h-7 bg-slate-800/40 rounded-lg w-16"></div>
+                    <div class="h-7 bg-slate-800/40 rounded-lg w-24"></div>
+                  </div>
                 </div>
-              </div>
-              <div class="preview-card card-purple rounded-xl p-5 space-y-4 animate-pulse">
-                <div class="h-4 bg-slate-800/60 rounded w-1/3"></div>
-                <div class="flex flex-wrap gap-2 pt-1">
-                  <div class="h-7 bg-slate-800/40 rounded-lg w-14"></div>
-                  <div class="h-7 bg-slate-800/40 rounded-lg w-20"></div>
-                </div>
-              </div>
-              <div class="preview-card card-pink rounded-xl p-5 space-y-4 animate-pulse">
-                <div class="h-4 bg-slate-800/60 rounded w-1/4"></div>
-                <div class="flex flex-wrap gap-2 pt-1">
-                  <div class="h-7 bg-slate-800/40 rounded-lg w-16"></div>
-                  <div class="h-7 bg-slate-800/40 rounded-lg w-24"></div>
-                </div>
-              </div>
+              )}
             </div>
           </section>
 
-          <hr class="border-slate-800/80 my-10" />
+          <hr class="section-divider" />
 
           <!-- Section 4: Projects Portfolio -->
-          <section id="section-projects" data-section-name="projects" class="space-y-8 scroll-mt-6">
-            <div>
-              <h2 class="text-2xl font-bold mb-1 border-none pb-0 text-slate-200 font-display">Projects Portfolio</h2>
-              <div class="w-10 h-1 bg-gradient-to-r from-indigo-500 to-teal-400 rounded-full"></div>
+          <section id="section-projects" data-section-name="projects" class="space-y-6 scroll-mt-6">
+            <div class="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 class="text-2xl font-bold mb-1 text-slate-200 font-display" data-i18n="section.projects">Projects Portfolio</h2>
+                <div class="w-10 h-1 bg-gradient-to-r from-indigo-500 to-teal-400 rounded-full"></div>
+              </div>
+              <span id="project-filter-count" class="text-xs font-mono text-slate-400"></span>
+            </div>
+
+            <!-- Interactive Filter Toolbar -->
+            <div class="flex flex-wrap items-center gap-2.5">
+              <div class="flex items-center gap-1.5" role="group" aria-label="Filter projects by status">
+                <button type="button" class="filter-pill active" data-project-status="all">All</button>
+                <button type="button" class="filter-pill" data-project-status="completed">Completed</button>
+                <button type="button" class="filter-pill" data-project-status="in-progress">In Progress</button>
+              </div>
+              <input
+                type="search"
+                id="project-filter-input"
+                placeholder="Filter by title or tech..."
+                data-i18n-placeholder="filter.placeholder"
+                aria-label="Filter projects by title or technology"
+                class="preview-input py-2 px-3 text-xs max-w-[220px] ml-auto"
+              />
+            </div>
+
+            <div id="project-tech-filter-pill" class="hidden flex items-center gap-2 text-xs font-mono">
+              <span class="pill-badge pill-badge-purple py-1 px-3">
+                <span>Tech: <strong id="project-tech-filter-label"></strong></span>
+                <button type="button" id="btn-clear-tech-filter" class="ml-1 font-bold hover:opacity-70" aria-label="Clear technology filter">×</button>
+              </span>
             </div>
 
             <div id="preview-projects-grid" class="bento-grid">
-              <div class="preview-card gradient-border rounded-xl p-5 flex flex-col justify-between space-y-4 animate-pulse">
-                <div class="h-32 rounded-lg bg-slate-800/40"></div>
-                <div class="space-y-2">
-                  <div class="h-4 bg-slate-800/60 rounded w-2/3"></div>
-                  <div class="h-3 bg-slate-800/40 rounded w-full"></div>
-                  <div class="h-3 bg-slate-800/40 rounded w-5/6"></div>
+              {preProjects.length > 0 ? preProjects.map((project) => (
+                <article class="preview-card gradient-border rounded-xl p-5 flex flex-col justify-between space-y-4 cursor-pointer group transition-all duration-200" data-project-id={project.id} tabindex="0" role="button">
+                  <div class="h-36 rounded-lg overflow-hidden relative bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700/30 flex items-center justify-center">
+                    <span class="text-3xl font-bold font-mono tracking-wider text-slate-700/40 select-none uppercase" aria-hidden="true">{getInitials(project.title)}</span>
+                    {project.image && (
+                      <img src={project.image} alt={project.title} loading="lazy" decoding="async" class="absolute inset-0 w-full h-full object-cover rounded-lg group-hover:scale-105 transition-all duration-300" />
+                    )}
+                  </div>
+                  <div class="space-y-2">
+                    <h3 class="font-bold text-base text-slate-200 leading-snug font-display">{project.title}</h3>
+                    <p class="text-xs text-slate-400/80 leading-relaxed line-clamp-2">{project.description}</p>
+                  </div>
+                  <div class="flex flex-wrap gap-1.5">
+                    {project.tech.map((t) => <span class="skill-tag tag-blue text-[10px]">{t}</span>)}
+                  </div>
+                </article>
+              )) : (
+                <div class="preview-card gradient-border rounded-xl p-5 space-y-4 animate-pulse">
+                  <div class="h-32 rounded-lg bg-slate-800/40"></div>
+                  <div class="space-y-2">
+                    <div class="h-4 bg-slate-800/60 rounded w-2/3"></div>
+                    <div class="h-3 bg-slate-800/40 rounded w-full"></div>
+                  </div>
                 </div>
-              </div>
-              <div class="preview-card gradient-border rounded-xl p-5 flex flex-col justify-between space-y-4 animate-pulse">
-                <div class="h-32 rounded-lg bg-slate-800/40"></div>
-                <div class="space-y-2">
-                  <div class="h-4 bg-slate-800/60 rounded w-1/2"></div>
-                  <div class="h-3 bg-slate-800/40 rounded w-full"></div>
-                  <div class="h-3 bg-slate-800/40 rounded w-4/5"></div>
-                </div>
-              </div>
+              )}
             </div>
           </section>
 
-          <hr class="border-slate-800/80 my-10" />
+          <hr class="section-divider" />
 
           <!-- Section 5: Contact -->
           <section id="section-contact" data-section-name="contact" class="space-y-8 scroll-mt-6 pb-12">
             <div>
-              <h2 class="text-2xl font-bold mb-1 border-none pb-0 text-slate-200 font-display">Get In Touch</h2>
+              <h2 class="text-2xl font-bold mb-1 text-slate-200 font-display" data-i18n="section.contact">Get In Touch</h2>
               <div class="w-10 h-1 bg-gradient-to-r from-indigo-500 to-teal-400 rounded-full"></div>
             </div>
 
             <div class="preview-card card-teal rounded-2xl p-6 space-y-6">
               <div class="flex items-center gap-3">
                 <span class="w-2.5 h-2.5 rounded-full bg-teal-400 animate-pulse flex-shrink-0 shadow-lg shadow-teal-500/30"></span>
-                <span class="text-xs font-mono font-medium text-teal-400">Available for freelance projects & full-time roles</span>
+                <span class="text-xs font-mono font-medium text-teal-400" data-i18n="contact.available">Available for freelance projects &amp; full-time roles</span>
               </div>
 
-              <!-- Interactive Form -->
               <form id="contact-whatsapp-form" class="space-y-4">
                 <div class="space-y-1.5">
-                  <label class="text-[11px] font-mono text-slate-500 uppercase tracking-wider">Your Name</label>
+                  <label for="contact-name-input" class="text-[11px] font-mono text-slate-500 uppercase tracking-wider" data-i18n="contact.name">Your Name</label>
                   <input type="text" id="contact-name-input" placeholder="John Doe" class="preview-input" required />
                 </div>
                 <div class="space-y-1.5">
-                  <label class="text-[11px] font-mono text-slate-500 uppercase tracking-wider">Message</label>
+                  <label for="contact-message-input" class="text-[11px] font-mono text-slate-500 uppercase tracking-wider" data-i18n="contact.message">Message</label>
                   <textarea id="contact-message-input" rows="4" placeholder="Hello! I would love to talk about a project..." class="preview-input resize-none" required></textarea>
                 </div>
 
-                <button type="submit" id="btn-send-whatsapp" class="btn-primary w-full justify-center group cursor-pointer">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
-                  Send Message via WhatsApp
-                </button>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <button type="submit" id="btn-send-whatsapp" class="btn-primary w-full justify-center cursor-pointer">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                    <span data-i18n="contact.sendWa">Send via WhatsApp</span>
+                  </button>
+                  <button type="button" id="btn-send-email" class="btn-ghost w-full justify-center cursor-pointer">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                    <span data-i18n="contact.sendEmail">Send via Email</span>
+                  </button>
+                </div>
               </form>
 
               <hr class="section-divider" />
 
-              <div class="flex justify-between items-center">
-                <span class="text-[11px] font-mono text-slate-500">Or reach me directly</span>
+              <div class="flex flex-wrap justify-between items-center gap-3">
+                <span class="text-[11px] font-mono text-slate-500" data-i18n="contact.orDirect">Or reach me directly</span>
                 <div class="flex items-center gap-2">
-                  <a id="preview-contact-whatsapp" href={`https://wa.me/${(aboutData.whatsapp || '6282234052425').replace(/[^0-9]/g, '')}`} target="_blank" rel="noopener" class="p-3 rounded-2xl text-slate-300 hover:text-emerald-400 transition-all hover:scale-105" style="background: linear-gradient(145deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02)); box-shadow: 3px 3px 8px rgba(0,0,0,0.2), -2px -2px 6px rgba(255,255,255,0.02), inset 0 1px 0 rgba(255,255,255,0.04);" title="Chat on WhatsApp">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.572-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
+                  <a id="preview-contact-whatsapp" href={`https://wa.me/${(aboutData.whatsapp || '6282234052425').replace(/[^0-9]/g, '')}`} target="_blank" rel="noopener" class="social-clay-btn hover:text-emerald-400" title="Chat on WhatsApp" aria-label="Chat on WhatsApp">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.572-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
                   </a>
-                  <a id="preview-contact-email" href={`mailto:${aboutData.email}`} class="p-3 rounded-2xl text-slate-300 hover:text-white transition-all hover:scale-105" style="background: linear-gradient(145deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02)); box-shadow: 3px 3px 8px rgba(0,0,0,0.2), -2px -2px 6px rgba(255,255,255,0.02), inset 0 1px 0 rgba(255,255,255,0.04);" title="Email Me">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                  <a id="preview-contact-email" href={`mailto:${aboutData.email}`} class="social-clay-btn hover:text-indigo-400" title="Email Me" aria-label="Send email">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
                   </a>
-                  <a id="preview-contact-github" href={aboutData.github} target="_blank" rel="noopener" class="p-3 rounded-2xl text-slate-300 hover:text-white transition-all hover:scale-105" style="background: linear-gradient(145deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02)); box-shadow: 3px 3px 8px rgba(0,0,0,0.2), -2px -2px 6px rgba(255,255,255,0.02), inset 0 1px 0 rgba(255,255,255,0.04);" title="My GitHub">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>
+                  <a id="preview-contact-github" href={aboutData.github} target="_blank" rel="noopener" class="social-clay-btn hover:text-white" title="My GitHub" aria-label="Open GitHub profile">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>
                   </a>
                 </div>
               </div>
             </div>
           </section>
-
         </div>
       </div>
-
     </div>
   </div>
 </main>
-
-<script>
-  // ── Responsive Preview Layout via ResizeObserver ──────────────────────────
-  function applyContainerStyles(panel: HTMLElement) {
-    const w = panel.getBoundingClientRect().width;
-
-    // h1 hero title: responsive sizing
-    panel.querySelectorAll<HTMLElement>('.preview-hero-title').forEach(el => {
-      el.classList.remove('text-3xl','text-4xl','text-5xl');
-      if      (w < 380) el.classList.add('text-3xl');
-      else if (w < 520) el.classList.add('text-4xl');
-      else              el.classList.add('text-5xl');
-    });
-
-    // sub-title
-    panel.querySelectorAll<HTMLElement>('.preview-hero-subtitle').forEach(el => {
-      el.classList.remove('text-lg','text-xl','text-2xl');
-      if (w < 420) el.classList.add('text-lg');
-      else if (w < 560) el.classList.add('text-xl');
-      else el.classList.add('text-2xl');
-    });
-
-    // Padding for narrow panels
-    const narrow = w < 480;
-    panel.style.padding = narrow ? '1rem' : '';
-  }
-
-  function initPreviewObservers() {
-    const panels = document.querySelectorAll<HTMLElement>('.preview-panel');
-    const ro = new ResizeObserver(entries => {
-      entries.forEach(entry => {
-        applyContainerStyles(entry.target as HTMLElement);
-      });
-    });
-    panels.forEach(panel => {
-      ro.observe(panel);
-      applyContainerStyles(panel);
-    });
-  }
-
-  // ── Panel Resizer Logic ────────────────────────────────────────────────────
-  function initResizers() {
-    const resizers = document.querySelectorAll<HTMLElement>('.panel-resizer');
-
-    resizers.forEach((resizer) => {
-      const container = resizer.closest<HTMLElement>('.panel-container');
-      if (!container) return;
-      const codePanel    = container.querySelector<HTMLElement>('.code-panel');
-      const previewPanel = container.querySelector<HTMLElement>('.preview-panel');
-      if (!codePanel || !previewPanel) return;
-
-      let dragging  = false;
-      let startX    = 0;
-      let startCodeW = 0;
-
-      resizer.addEventListener('mousedown', (e: MouseEvent) => {
-        const editor = document.getElementById('editor');
-        const viewMode = editor?.closest('[data-view-mode]')?.getAttribute('data-view-mode');
-        if (viewMode !== 'split') return;
-
-        dragging   = true;
-        startX     = e.clientX;
-        startCodeW = codePanel.getBoundingClientRect().width;
-        resizer.classList.add('dragging');
-        document.body.style.cursor     = 'col-resize';
-        document.body.style.userSelect = 'none';
-        e.preventDefault();
-      });
-
-      document.addEventListener('mousemove', (e: MouseEvent) => {
-        if (!dragging) return;
-        const totalW    = container.getBoundingClientRect().width;
-        const delta     = e.clientX - startX;
-        const newCodeW  = Math.min(Math.max(startCodeW + delta, totalW * 0.15), totalW * 0.75);
-        const codePct   = (newCodeW / totalW) * 100;
-        const prevPct   = 100 - codePct;
-
-        codePanel.style.width    = `${codePct}%`;
-        previewPanel.style.width = `${prevPct}%`;
-        sessionStorage.setItem('panelSplitRatio', String(codePct.toFixed(1)));
-      });
-
-      document.addEventListener('mouseup', () => {
-        if (!dragging) return;
-        dragging = false;
-        resizer.classList.remove('dragging');
-        document.body.style.cursor     = '';
-        document.body.style.userSelect = '';
-      });
-    });
-
-    // Restore saved ratio
-    const saved = sessionStorage.getItem('panelSplitRatio');
-    if (saved) {
-      const pct = parseFloat(saved);
-      document.querySelectorAll<HTMLElement>('.code-panel').forEach(p   => p.style.width = `${pct}%`);
-      document.querySelectorAll<HTMLElement>('.preview-panel').forEach(p => p.style.width = `${100 - pct}%`);
-    }
-  }
-
-  function initContactForm() {
-    const form = document.getElementById('contact-whatsapp-form') as HTMLFormElement | null;
-    if (!form) return;
-
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const nameInput = document.getElementById('contact-name-input') as HTMLInputElement | null;
-      const messageInput = document.getElementById('contact-message-input') as HTMLTextAreaElement | null;
-
-      const name = nameInput?.value.trim() || '';
-      const message = messageInput?.value.trim() || '';
-
-      const waBtn = document.getElementById('preview-contact-whatsapp') as HTMLAnchorElement | null;
-      const rawHref = waBtn?.getAttribute('href') || '';
-      const match = rawHref.match(/wa\.me\/(\d+)/);
-      const phone = match ? match[1] : '6282234052425';
-
-      const text = `Halo, nama saya ${name}.\n\n${message}`;
-
-      const waUrl = `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
-      window.open(waUrl, '_blank');
-    });
-  }
-
-  document.addEventListener('DOMContentLoaded', () => {
-    initResizers();
-    initPreviewObservers();
-    initContactForm();
-  });
-</script>

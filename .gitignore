@@ -5,6 +5,9 @@ node_modules/
 dist/
 .astro/
 
+# Generated optimized CMS images (rebuilt by scripts/sync-assets.mjs)
+public/assets/cms/
+
 # Vercel output and cache
 .vercel/
 

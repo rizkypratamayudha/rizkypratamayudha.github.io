@@ -1,0 +1,279 @@
+---
+import '../styles/global.css';
+import { loadBuildSnapshot } from '../lib/cms-snapshot';
+import { GITHUB_REPO_URL } from '../lib/github-cms';
+
+const snapshot = loadBuildSnapshot();
+const about = snapshot.about || {
+  name: 'Rizky Pratama Yudha',
+  title: 'Software Engineer',
+  description: '',
+  bio: '',
+  location: 'Indonesia',
+  education: '-',
+  email: '',
+  whatsapp: '',
+  github: GITHUB_REPO_URL,
+  avatar: '',
+  cv: '#',
+  education_timeline: [],
+  work_experience: [],
+};
+
+const skillEntries = Object.entries(snapshot.skills).filter(([, list]) => list.length > 0);
+const projects = snapshot.projects.slice(0, 8);
+const experiences = snapshot.experiences;
+const education = about.education_timeline || [];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content={`Resume — ${about.name}, ${about.title}`} />
+    <title>Resume — {about.name}</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        background: #e8edf4;
+        color: #0f172a;
+        margin: 0;
+        padding: 24px 16px;
+        line-height: 1.5;
+      }
+      .resume-toolbar {
+        max-width: 820px;
+        margin: 0 auto 16px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .resume-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 16px;
+        border-radius: 10px;
+        font-size: 13px;
+        font-weight: 600;
+        font-family: 'JetBrains Mono', monospace;
+        text-decoration: none;
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+        color: #0f172a;
+        cursor: pointer;
+      }
+      .resume-btn-primary {
+        background: #4f46e5;
+        border-color: #4f46e5;
+        color: #ffffff;
+      }
+      .sheet {
+        max-width: 820px;
+        margin: 0 auto;
+        background: #ffffff;
+        border-radius: 12px;
+        padding: 40px 44px;
+        box-shadow: 0 12px 36px rgba(15, 23, 42, 0.08);
+      }
+      h1 {
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 2rem;
+        margin: 0 0 4px;
+        letter-spacing: -0.02em;
+      }
+      h2 {
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 0.95rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #4f46e5;
+        border-bottom: 1.5px solid #e2e8f0;
+        padding-bottom: 4px;
+        margin: 22px 0 10px;
+      }
+      .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        font-size: 12.5px;
+        color: #475569;
+        margin-top: 8px;
+        font-family: 'JetBrains Mono', monospace;
+      }
+      .meta a {
+        color: #1d4ed8;
+        text-decoration: none;
+      }
+      .entry {
+        margin-bottom: 14px;
+        break-inside: avoid;
+      }
+      .entry-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .entry-title {
+        font-weight: 700;
+        font-size: 14.5px;
+      }
+      .entry-period {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 11.5px;
+        color: #64748b;
+      }
+      .entry-sub {
+        font-size: 13px;
+        color: #0f766e;
+        font-weight: 600;
+      }
+      .entry-desc {
+        font-size: 13px;
+        color: #334155;
+        margin: 4px 0 0;
+        white-space: pre-line;
+      }
+      .skills-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 10px;
+        font-size: 12.5px;
+      }
+      .skill-group strong {
+        text-transform: uppercase;
+        font-size: 11px;
+        letter-spacing: 0.06em;
+        color: #475569;
+        display: block;
+        margin-bottom: 2px;
+      }
+      @media print {
+        body {
+          background: #ffffff;
+          padding: 0;
+        }
+        .resume-toolbar {
+          display: none !important;
+        }
+        .sheet {
+          box-shadow: none;
+          border-radius: 0;
+          padding: 16px 20px;
+          max-width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="resume-toolbar">
+      <a href="/" class="resume-btn">← Back to Portfolio</a>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        {about.cv && about.cv !== '#' && (
+          <a href={about.cv} target="_blank" rel="noopener" class="resume-btn">Original PDF</a>
+        )}
+        <button type="button" onclick="window.print()" class="resume-btn resume-btn-primary">Print / Save PDF</button>
+      </div>
+    </div>
+
+    <article class="sheet">
+      <header>
+        <h1>{about.name}</h1>
+        <div style="font-size: 1.05rem; font-weight: 600; color: #334155;">{about.title}</div>
+        <div class="meta">
+          {about.location && <span>{about.location}</span>}
+          {about.email && <a href={`mailto:${about.email}`}>{about.email}</a>}
+          {about.github && about.github !== '#' && (
+            <a href={about.github} target="_blank" rel="noopener">{about.github.replace(/^https?:\/\//, '')}</a>
+          )}
+          <a href="https://rizkypratamayudha.github.io">rizkypratamayudha.github.io</a>
+        </div>
+      </header>
+
+      {(about.description || about.bio) && (
+        <section>
+          <h2>Summary</h2>
+          <p class="entry-desc">{about.description || about.bio}</p>
+        </section>
+      )}
+
+      {experiences.length > 0 && (
+        <section>
+          <h2>Experience</h2>
+          {experiences.map((exp) => (
+            <div class="entry">
+              <div class="entry-head">
+                <span class="entry-title">{exp.role}</span>
+                <span class="entry-period">{exp.period}</span>
+              </div>
+              <div class="entry-sub">{exp.company}{exp.location ? ` · ${exp.location}` : ''}</div>
+              {exp.description && <p class="entry-desc">{exp.description}</p>}
+              {exp.technologies && exp.technologies.length > 0 && (
+                <div style="font-size: 11.5px; color: #64748b; margin-top: 3px; font-family: 'JetBrains Mono', monospace;">
+                  {exp.technologies.join(' · ')}
+                </div>
+              )}
+            </div>
+          ))}
+        </section>
+      )}
+
+      {education.length > 0 && (
+        <section>
+          <h2>Education</h2>
+          {education.map((edu) => (
+            <div class="entry">
+              <div class="entry-head">
+                <span class="entry-title">{edu.institution}</span>
+                <span class="entry-period">{edu.period}</span>
+              </div>
+              <div class="entry-sub">{edu.major}</div>
+              {edu.description && <p class="entry-desc">{edu.description}</p>}
+            </div>
+          ))}
+        </section>
+      )}
+
+      {skillEntries.length > 0 && (
+        <section>
+          <h2>Skills</h2>
+          <div class="skills-grid">
+            {skillEntries.map(([category, list]) => (
+              <div class="skill-group">
+                <strong>{category}</strong>
+                <span>{list.map((s) => s.name).join(', ')}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {projects.length > 0 && (
+        <section>
+          <h2>Selected Projects</h2>
+          {projects.map((proj) => (
+            <div class="entry">
+              <div class="entry-head">
+                <span class="entry-title">{proj.title}</span>
+                <span class="entry-period">{proj.tech.slice(0, 4).join(' · ')}</span>
+              </div>
+              {proj.description && <p class="entry-desc">{proj.description}</p>}
+            </div>
+          ))}
+        </section>
+      )}
+    </article>
+  </body>
+</html>
