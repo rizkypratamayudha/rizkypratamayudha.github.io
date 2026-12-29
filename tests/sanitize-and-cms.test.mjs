@@ -54,6 +54,7 @@ test('sanitizePhone strips non-digits and falls back when invalid', () => {
 
 test('getInitials and cleanIssueValue handle edge cases', () => {
   assert.equal(getInitials('Rizky Pratama Yudha'), 'RPY');
+  assert.equal(getInitials('HRC - HR Club Pasuruan'), 'HRC');
   assert.equal(getInitials(''), 'RP');
   assert.equal(cleanIssueValue('_No response_'), '');
   assert.equal(cleanIssueValue('  Hello  '), 'Hello');
