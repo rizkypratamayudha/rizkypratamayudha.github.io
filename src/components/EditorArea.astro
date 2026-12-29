@@ -33,14 +33,18 @@ const preSkillEntries = Object.entries(snapshot.skills || {}).filter(([, list]) 
 const preProjects = snapshot.projects || [];
 const skillCardColors = ['card-blue', 'card-teal', 'card-purple', 'card-pink'];
 const skillTagColors = ['tag-blue', 'tag-teal', 'tag-purple', 'tag-pink', 'tag-orange'];
-const getInitials = (name: string) =>
-  (name || 'RP')
+const getInitials = (name: string) => {
+  const words = (name || 'RP')
     .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((w) => w[0]?.toUpperCase() || '')
-    .join('')
-    .slice(0, 3) || 'RP';
+    .split(/[\s\-_/·]+/)
+    .map((w) => w.replace(/[^a-zA-Z0-9]/g, ''))
+    .filter(Boolean);
+  if (words.length === 0) return 'RP';
+  if (words[0].length >= 2 && words[0].length <= 3 && words[0] === words[0].toUpperCase()) {
+    return words[0];
+  }
+  return words.map((w) => w[0]?.toUpperCase() || '').join('').slice(0, 3) || 'RP';
+};
 ---
 
 <main id="editor" class="flex-1 overflow-hidden relative" style="background: var(--vscode-editor);">
@@ -304,13 +308,12 @@ const getInitials = (name: string) =>
                   </div>
                   <img
                     id="preview-about-avatar"
-                    src=""
+                    src={aboutData.avatar || ''}
                     alt="Profile avatar"
                     width="80"
                     height="80"
-                    loading="lazy"
                     decoding="async"
-                    class="absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-300 rounded-full"
+                    class={aboutData.avatar ? 'absolute inset-0 w-full h-full object-cover transition-opacity duration-300 rounded-full' : 'absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-300 rounded-full'}
                     onload="this.classList.remove('opacity-0')"
                     onerror="this.style.display='none'"
                   />
@@ -478,10 +481,17 @@ const getInitials = (name: string) =>
             <div id="preview-projects-grid" class="bento-grid">
               {preProjects.length > 0 ? preProjects.map((project) => (
                 <article class="preview-card gradient-border rounded-xl p-5 flex flex-col justify-between space-y-4 cursor-pointer group transition-all duration-200" data-project-id={project.id} tabindex="0" role="button">
-                  <div class="h-36 rounded-lg overflow-hidden relative bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700/30 flex items-center justify-center">
-                    <span class="text-3xl font-bold font-mono tracking-wider text-slate-700/40 select-none uppercase" aria-hidden="true">{getInitials(project.title)}</span>
-                    {project.image && (
-                      <img src={project.image} alt={project.title} loading="lazy" decoding="async" class="absolute inset-0 w-full h-full object-cover rounded-lg group-hover:scale-105 transition-all duration-300" />
+                  <div class={project.image ? 'h-36 rounded-lg overflow-hidden relative project-cover-stage flex items-center justify-center' : 'h-36 rounded-lg overflow-hidden relative project-cover-stage project-cover-placeholder flex items-center justify-center'}>
+                    {project.image ? (
+                      <>
+                        <span class="text-3xl font-bold font-mono tracking-wider text-slate-700/40 select-none uppercase" aria-hidden="true">{getInitials(project.title)}</span>
+                        <img src={project.image} alt={project.title} loading="lazy" decoding="async" class="absolute inset-0 w-full h-full object-cover rounded-lg group-hover:scale-105 transition-all duration-300" />
+                      </>
+                    ) : (
+                      <div class="project-cover-fallback flex flex-col items-center justify-center gap-2 px-4 text-center">
+                        <span class="project-cover-badge font-mono text-2xl font-extrabold tracking-widest uppercase">{getInitials(project.title)}</span>
+                        <span class="text-[10px] font-mono uppercase tracking-[0.18em] opacity-70 truncate max-w-full">{project.tech.slice(0, 2).join(' · ') || 'Enterprise App'}</span>
+                      </div>
                     )}
                   </div>
                   <div class="space-y-2">

@@ -148,9 +148,15 @@ export function renderAbout(about: AboutData): void {
 
   const avatarImg = document.getElementById('preview-about-avatar') as HTMLImageElement | null;
   if (avatarImg && safeAvatar) {
-    avatarImg.src = safeAvatar;
+    const isSame = avatarImg.getAttribute('src') === safeAvatar;
+    if (!isSame) {
+      avatarImg.classList.add('opacity-0');
+      avatarImg.src = safeAvatar;
+    }
     avatarImg.style.display = 'block';
-    avatarImg.classList.add('opacity-0');
+    if (avatarImg.complete && avatarImg.naturalWidth > 0) {
+      avatarImg.classList.remove('opacity-0');
+    }
   }
 
   const bioContainer = document.getElementById('preview-about-bio-container');
@@ -437,12 +443,15 @@ export function renderProjectsGridOnly(
 
       return `
         <article class="preview-card gradient-border rounded-xl p-5 flex flex-col justify-between space-y-4 cursor-pointer group transition-all duration-200" data-project-id="${project.id}" tabindex="0" role="button" aria-label="View details for ${escapeHtml(project.title)}">
-          <div class="h-36 rounded-lg overflow-hidden relative bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700/30 flex items-center justify-center">
-            <span class="text-3xl font-bold font-mono tracking-wider text-slate-700/40 select-none uppercase" aria-hidden="true">${escapeHtml(initials)}</span>
+          <div class="h-36 rounded-lg overflow-hidden relative project-cover-stage ${safeImg ? '' : 'project-cover-placeholder'} flex items-center justify-center">
             ${
               safeImg
-                ? `<img src="${escapeHtml(safeImg)}" alt="${escapeHtml(project.title)}" loading="lazy" decoding="async" class="absolute inset-0 w-full h-full object-cover opacity-0 transition-all duration-300 rounded-lg group-hover:scale-105" onload="this.classList.remove('opacity-0')" onerror="this.style.display='none'" />`
-                : ''
+                ? `<span class="text-3xl font-bold font-mono tracking-wider text-slate-700/40 select-none uppercase" aria-hidden="true">${escapeHtml(initials)}</span>
+                   <img src="${escapeHtml(safeImg)}" alt="${escapeHtml(project.title)}" loading="lazy" decoding="async" class="absolute inset-0 w-full h-full object-cover opacity-0 transition-all duration-300 rounded-lg group-hover:scale-105" onload="this.classList.remove('opacity-0')" onerror="this.style.display='none'" />`
+                : `<div class="project-cover-fallback flex flex-col items-center justify-center gap-2 px-4 text-center">
+                     <span class="project-cover-badge font-mono text-2xl font-extrabold tracking-widest uppercase">${escapeHtml(initials)}</span>
+                     <span class="text-[10px] font-mono uppercase tracking-[0.18em] opacity-70 truncate max-w-full">${escapeHtml(project.tech.slice(0, 2).join(' · ') || 'Enterprise App')}</span>
+                   </div>`
             }
             ${
               project.images.length > 1
@@ -506,6 +515,12 @@ export function renderProjectsGridOnly(
       `;
     })
     .join('');
+
+  projectsGrid.querySelectorAll<HTMLImageElement>('img').forEach((img) => {
+    if (img.complete && img.naturalWidth > 0) {
+      img.classList.remove('opacity-0');
+    }
+  });
 
   projectsGrid.querySelectorAll<HTMLElement>('[data-tech-filter]').forEach((btn) => {
     btn.addEventListener('click', (e) => {

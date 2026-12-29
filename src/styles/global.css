@@ -1293,6 +1293,75 @@ body {
   border: none;
   cursor: pointer;
   font-family: inherit;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+/* ── Project Cover Stage & Styled Placeholder ────────────────────────────── */
+.project-cover-stage {
+  background: linear-gradient(135deg, rgba(30, 41, 59, 0.85), rgba(15, 23, 42, 0.92));
+  border: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.light .project-cover-stage {
+  background: linear-gradient(135deg, #dce4f0, #eef2f7);
+  border-color: rgba(15, 23, 42, 0.08);
+}
+
+.project-cover-placeholder {
+  background:
+    radial-gradient(circle at 20% 20%, rgba(99, 102, 241, 0.28), transparent 55%),
+    radial-gradient(circle at 80% 80%, rgba(20, 184, 166, 0.22), transparent 55%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.025) 0,
+      rgba(255, 255, 255, 0.025) 1px,
+      transparent 1px,
+      transparent 22px
+    ),
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.025) 0,
+      rgba(255, 255, 255, 0.025) 1px,
+      transparent 1px,
+      transparent 22px
+    ),
+    linear-gradient(145deg, #131b2e, #0f172a);
+}
+
+.light .project-cover-placeholder {
+  background:
+    radial-gradient(circle at 20% 20%, rgba(99, 102, 241, 0.16), transparent 55%),
+    radial-gradient(circle at 80% 80%, rgba(20, 184, 166, 0.14), transparent 55%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(15, 23, 42, 0.03) 0,
+      rgba(15, 23, 42, 0.03) 1px,
+      transparent 1px,
+      transparent 22px
+    ),
+    repeating-linear-gradient(
+      0deg,
+      rgba(15, 23, 42, 0.03) 0,
+      rgba(15, 23, 42, 0.03) 1px,
+      transparent 1px,
+      transparent 22px
+    ),
+    linear-gradient(145deg, #e7edf8, #dce7f7);
+}
+
+.project-cover-badge {
+  background: linear-gradient(135deg, #a5b4fc, #5eead4);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.light .project-cover-badge {
+  background: linear-gradient(135deg, #4338ca, #0f766e);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
 
 .skill-tag-clickable:hover {

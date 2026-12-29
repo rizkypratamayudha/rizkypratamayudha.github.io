@@ -56,10 +56,17 @@ export function sanitizePhone(value: unknown, fallback = '6282234052425'): strin
 }
 
 export function getInitials(name: string, max = 3): string {
-  const initials = name
+  const words = name
     .trim()
-    .split(/\s+/)
-    .filter(Boolean)
+    .split(/[\s\-_/·]+/)
+    .map((w) => w.replace(/[^a-zA-Z0-9]/g, ''))
+    .filter(Boolean);
+  if (words.length === 0) return 'RP';
+  // If first word is already a short acronym like "HRC", keep it crisp.
+  if (words[0].length >= 2 && words[0].length <= max && words[0] === words[0].toUpperCase()) {
+    return words[0];
+  }
+  const initials = words
     .map((word) => word[0]?.toUpperCase() ?? '')
     .join('')
     .slice(0, max);
