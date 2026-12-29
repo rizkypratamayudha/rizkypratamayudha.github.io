@@ -26,7 +26,15 @@ jobs:
           contains(github.event.issue.labels.*.name, 'about') ||
           contains(github.event.issue.labels.*.name, 'experience') ||
           contains(github.event.issue.labels.*.name, 'skill') ||
-          contains(github.event.issue.labels.*.name, 'project')
+          contains(github.event.issue.labels.*.name, 'project') ||
+          contains(github.event.issue.title, '[About]') ||
+          contains(github.event.issue.title, '[Experience]') ||
+          contains(github.event.issue.title, '[Skill]') ||
+          contains(github.event.issue.title, '[Project]') ||
+          contains(github.event.issue.title, '[about]') ||
+          contains(github.event.issue.title, '[experience]') ||
+          contains(github.event.issue.title, '[skill]') ||
+          contains(github.event.issue.title, '[project]')
         )
       )
     runs-on: ubuntu-latest
